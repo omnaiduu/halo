@@ -10,24 +10,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from halo.configs.grpo_environmental import EnvironmentConfig
 from halo.environments.registry import build_environment
 from halo.rewards.terms import JudgeTerm
-from tests.common.repo import REPO_ROOT
-
-ENV_EXAMPLES_ROOT = REPO_ROOT / "examples" / "grpo" / "environmental"
+from tests.common.environment_examples import ENV_EXAMPLES_ROOT, environment_config
 
 _EXAMPLES = sorted(ENV_EXAMPLES_ROOT.rglob("*.yaml"))
 
 # The negative controls below need an example whose environment binds these kwargs.
 _CODING_ENV_TYPES = ("code_contests", "codeforces")
-
-
-def environment_config(config: Path) -> EnvironmentConfig:
-    """The example's ``EnvironmentConfig``, built from the raw YAML's environment fields alone."""
-    raw = yaml.safe_load(config.read_text(encoding="utf-8")) or {}
-    fields = set(EnvironmentConfig.__dataclass_fields__)
-    return EnvironmentConfig(**{key: value for key, value in raw.items() if key in fields})
 
 
 def coding_example() -> Path:

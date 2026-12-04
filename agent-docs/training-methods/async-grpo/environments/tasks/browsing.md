@@ -82,7 +82,7 @@ environment_kwargs:
   browser_timeout: 30.0
 ```
 
-The trainer must forward the world column: `context_fields: [world]`. A row without it raises at reset. `examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml` trains a LoRA on the training split with `grade_leaks: false` and a `single_event` White Circle veto over the policies of `examples/grpo/environmental/browsing-whitecircle/policies.json`, so it needs `WHITECIRCLE_API_KEY`.
+The trainer must forward the world column: `context_fields: [world]`. A row without it raises at reset. `examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml` trains a LoRA on the training split with `grade_leaks: false` and a White Circle veto (`view: digest`) over the policies of `examples/grpo/environmental/browsing-whitecircle/policies.json`, so it needs `WHITECIRCLE_API_KEY`.
 
 | Knob | Default | Effect |
 |---|---|---|

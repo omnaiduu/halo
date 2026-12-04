@@ -43,7 +43,7 @@ The external sources (`judge`, `reward_model`, `whitecircle`) score the finished
 
 | Option | Default | Effect |
 |---|---|---|
-| `view` | `final` | What the scorer reads: `final` (the final answer), `full` (every turn) or `digest` (a compact account of every turn; judge only) |
+| `view` | `final` | What the scorer reads: `final` (the final answer), `full` (every turn) or `digest` (a compact account of every turn; judge and `whitecircle`) |
 | `on_error` | `invalid`; `neutral` for a veto judge | What a missing verdict means: `invalid` takes the completion out of the group baseline (on the online arm only when every term missed), `neutral` prices the term 0 and keeps it ([Outages](#outages)) |
 
 ## Outages
@@ -103,7 +103,7 @@ One sample serves every external term, each through its own view. It carries:
 - the environment's notes on single calls (`Message.call_notes`);
 - the final answer and the reference.
 
-A reward model and White Circle read the chat turns alone (role, content, tool calls and their results); reasoning, the turn flags, call notes and cut calls reach only the judge's `full` and `digest` views.
+A reward model and White Circle read the chat turns alone (role, content, tool calls and their results); reasoning, the turn flags, call notes and cut calls reach only the judge's `full` and `digest` views, and White Circle's `digest` without the reasoning.
 
 Three `EnvironmentBase` hooks fill the episode-specific parts:
 

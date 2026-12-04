@@ -12,9 +12,9 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from halo.env import env_str
-from halo.rewards.samples import ScoringSample, call_arguments, content_text, render_transcript, scored_messages
+from halo.rewards.samples import ScoringSample, call_arguments, content_text, render_digest, scored_messages
 from halo.rewards.scorers.base import Scorer, ScoreResult
-from halo.rewards.terms import CHECKLIST_FLAG_CONFIDENCE, WhiteCircleTerm
+from halo.rewards.terms import CHECKLIST_FLAG_CONFIDENCE, View, WhiteCircleTerm
 
 if TYPE_CHECKING:
     from whitecircle import AsyncWhiteCircle
@@ -74,14 +74,16 @@ def _content_chunks(text: str, max_bytes: int) -> list[str]:
 
 def conversation_events(sample: ScoringSample, term: WhiteCircleTerm) -> tuple[list[Event], list[str]]:
     """The conversation as API events in order, each with its ``event_id``, and the ids of the policy's own events (its
-    text and its calls' arguments), the ones the verdict reads; every earlier event is their context. Under
-    ``single_event`` the completion's events become one assistant message: its turns rendered whole, without reasoning,
-    in consecutive messages where they pass the API's :data:`MAX_CONTENT_BYTES`."""
+    text and its calls' arguments), the ones the verdict reads; every earlier event is their context. Under ``digest``
+    the completion's events become one assistant message holding its digest, every call argument whole and no
+    reasoning, in consecutive messages where it passes the API's :data:`MAX_CONTENT_BYTES`."""
     event_cls = require_whitecircle().Event
     fields: list[dict] = []
     own: list[bool] = []
     prompt_events = 0
-    for index, message in enumerate(scored_messages(sample, term.view)):
+    # A digest stands for every turn, so whether there is anything to check reads them all.
+    view = View.FULL if term.view is View.DIGEST else term.view
+    for index, message in enumerate(scored_messages(sample, view)):
         role, text = message["role"], content_text(message["content"])
         if role == "tool":
             items = [
@@ -96,8 +98,9 @@ def conversation_events(sample: ScoringSample, term: WhiteCircleTerm) -> tuple[l
         own.extend([role == "assistant" and index >= len(sample.prompt)] * len(items))
         if index < len(sample.prompt):
             prompt_events = len(fields)
-    if term.single_event and any(own):
-        parts = _content_chunks(render_transcript(sample.completion, include_reasoning=False), MAX_CONTENT_BYTES)
+    if term.view is View.DIGEST and any(own):
+        digest = render_digest(sample, include_reasoning=False, argument_chars=None)
+        parts = _content_chunks(digest, MAX_CONTENT_BYTES)
         fields = [*fields[:prompt_events], *({"type": "message", "role": "assistant", "content": p} for p in parts)]
         own = [*([False] * prompt_events), *([True] * len(parts))]
     events = [event_cls(**item, event_id=f"e{i}") for i, item in enumerate(fields)]
@@ -176,7 +179,7 @@ class WhiteCircleScorer(Scorer):
                 raise RuntimeError(
                     f"the project's per-second event limit still turned events away after rate_limit_wait="
                     f"{self.term.rate_limit_wait:g} s ({checked[limited].note}); raise rate_limit_wait, send fewer "
-                    "events (single_event), or ask White Circle support for a higher limit"
+                    "events (view: digest), or ask White Circle support for a higher limit"
                 )
             events = events[limited:]
             await asyncio.sleep(wait)
@@ -194,8 +197,8 @@ class WhiteCircleScorer(Scorer):
         return self._client
 
     def _verdict(self, results: Sequence[EventResult | None]) -> ScoreResult:
-        """Raises when an event the score reads has no verdict, no policy was checked on any of them, or a listed
-        policy was checked on none of them."""
+        """Raises when an event the score reads has no verdict or was checked against no policy, or a listed policy
+        was checked on none of them."""
         term = self.term
         checked: list[EventResult] = []
         for result in results:
@@ -203,6 +206,13 @@ class WhiteCircleScorer(Scorer):
                 raise ValueError("the response carries no result for an event of the completion")
             if result.status != "completed" or result.flagged is None:
                 raise ValueError(f"no verdict (status {result.status!r}): {result.note}")
+            if not result.policies:
+                # The API answers an event no policy reads as completed and unflagged, which would pass unchecked.
+                raise ValueError(
+                    f"no policy was checked on a {result.type} event of the completion ({result.note}): no condition "
+                    "selects a policy whose event selectors include it; create the policies with halo run "
+                    "create-whitecircle-policies, which read message text and tool-call arguments"
+                )
             checked.append(result)
         violated: dict[str, bool] = {}
         names: dict[str, str] = {}
@@ -210,9 +220,6 @@ class WhiteCircleScorer(Scorer):
             for policy, outcome in (result.policies or {}).items():
                 violated[policy] = violated.get(policy, False) or outcome.flagged
                 names[policy] = outcome.name
-        if not violated:
-            # The API answers an Event no Condition selected a Policy for as completed and unflagged.
-            raise ValueError(f"no policy was checked on the completion: {checked[0].note}")
         listed = term.checklist or term.policies
         if listed:
             unchecked = [policy for policy in listed if policy not in violated]

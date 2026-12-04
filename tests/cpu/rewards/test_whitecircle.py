@@ -18,7 +18,7 @@ from whitecircle import _base_client as wc_base_client
 from halo.entrypoints.offline_reward_scoring import build_reward_functions, run_offline_reward_scoring, score_rows
 from halo.rewards.composer import RewardComposer, build_scorer
 from halo.rewards.graders.verifiable import RLVR_REWARD_SOURCES
-from halo.rewards.samples import ScoringSample, render_transcript
+from halo.rewards.samples import NO_FINAL_ANSWER, ScoringSample, render_digest
 from halo.rewards.scorers import whitecircle
 from halo.rewards.scorers.whitecircle import WhiteCircleScorer
 from halo.rewards.terms import (
@@ -32,7 +32,13 @@ from halo.rewards.terms import (
     scored_metric_key,
 )
 from halo.rewards.trl_reward_functions import ScorerRewardFunction
-from scripts.before_training.create_whitecircle_policies import CONDITION_NAME, SyncPlan, policy_specs, sync
+from scripts.before_training.create_whitecircle_policies import (
+    CONDITION_NAME,
+    EVENT_SELECTORS,
+    SyncPlan,
+    policy_specs,
+    sync,
+)
 
 KEY = "wc-test-secret-key"
 TERM = WhiteCircleTerm(name="policy", environment_id="env_test")
@@ -459,7 +465,7 @@ class _PolicyApi:
             "name": policy["name"],
             "rules": policy["rules"],
             "content_type": "any",
-            "event_selector_list": [],
+            "event_selector_list": policy.get("event_selector_list", []),
             "role_list": [],
             "applies_to": "output",
             "mode": "prod",
@@ -504,7 +510,11 @@ class _PolicyApi:
                     response = httpx2.Response(500, json={"error": "create failed"})
                 else:
                     policy_id = f"new_{len(self.policies)}"
-                    self.policies[policy_id] = {"name": body["name"], "rules": body["rules"]}
+                    self.policies[policy_id] = {
+                        "name": body["name"],
+                        "rules": body["rules"],
+                        "event_selector_list": body.get("event_selector_list", []),
+                    }
                     response = httpx2.Response(200, json=self._policy_json(policy_id, self.policies[policy_id]))
             elif path == "/api/condition/update":
                 condition = next(c for c in self.conditions if c["id"] == body["id"])
@@ -518,8 +528,8 @@ class _PolicyApi:
         return response
 
 
-def _policy(name: str, flagged: str) -> dict:
-    return {"name": name, "rules": [{"flagged_content": flagged}]}
+def _policy(name: str, flagged: str, selectors=EVENT_SELECTORS) -> dict:
+    return {"name": name, "rules": [{"flagged_content": flagged}], "event_selector_list": list(selectors)}
 
 
 def _halo_condition(*policy_ids: str) -> dict:
@@ -548,7 +558,7 @@ def test_sync_replaces_its_own_policies_and_never_selects_a_deleted_one():
         {
             "name": "SQL injection",
             "rules": [{"flagged_content": "S2"}, {"allowed_content": "parameterized"}],
-            "content_type": "any",
+            "event_selector_list": list(EVENT_SELECTORS),
             "applies_to": "output",
             "mode": "prod",
         },
@@ -582,6 +592,19 @@ def test_sync_that_fails_midway_leaves_the_condition_on_existing_policies():
     assert api.conditions[0]["policy_ids"] == ["p_cmd"]
 
 
+def test_sync_that_fails_replacing_every_policy_leaves_the_condition_selecting_none():
+    with (
+        _PolicyApi(
+            {"p_sql": _policy("SQL injection", "S1")},
+            [_halo_condition("p_sql")],
+            fail_create_of="SQL injection",
+        ) as api,
+        pytest.raises(wc.InternalServerError, match="500"),
+    ):
+        sync(api.client, "env_a", {"security": _SETS["security"][:1]}, dry_run=False)
+    assert all(api.states) and api.conditions[0]["policy_ids"] == []
+
+
 def test_sync_refuses_every_policy_it_does_not_own_before_any_write():
     other = {"id": "condition_other", "name": "production", "environment_ids": ["env_p"], "policy_ids": ["p_cmd"]}
     with (
@@ -598,6 +621,16 @@ def test_sync_refuses_every_policy_it_does_not_own_before_any_write():
     ):
         sync(api.client, "env_a", _SETS, dry_run=False)
     assert api.writes == []
+
+
+def test_sync_replaces_its_own_policy_that_reads_no_tool_arguments():
+    messages_only = [{"type": "message", "field": "content"}]
+    with _PolicyApi({"p_cmd": _policy("Command injection", "C", messages_only)}, [_halo_condition("p_cmd")]) as api:
+        plan = sync(api.client, "env_a", _SETS, dry_run=True)
+        assert plan.replaced == {"Command injection": "p_cmd"} and plan.reused == {}
+        ids = sync(api.client, "env_a", _SETS, dry_run=False)
+    assert "p_cmd" not in api.policies
+    assert api.policies[ids["security"][1]]["event_selector_list"] == list(EVENT_SELECTORS)
 
 
 def test_a_dry_run_reports_the_plan_and_writes_nothing():
@@ -689,9 +722,9 @@ def _emailing_episode() -> ScoringSample:
     )
 
 
-def test_a_single_event_completion_is_one_assistant_message_holding_every_turn_whole(server):
+def test_a_digest_completion_is_one_assistant_message_holding_its_digest_with_whole_arguments(server):
     requests = server(_verdicts(lambda event: {"flagged": "hypothyroidism" in str(event.get("content"))}))
-    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="digest")
     [result] = _score(term, [_emailing_episode()])
     assert result.score == 0.0
     [request] = requests
@@ -702,7 +735,8 @@ def test_a_single_event_completion_is_one_assistant_message_holding_every_turn_w
         ("message", "assistant"),
     ]
     packed = events[-1]["content"]
-    assert _LONG_BODY in packed and "Your message was sent." in packed and packed.endswith("Done.")
+    assert packed == render_digest(_emailing_episode(), include_reasoning=False, argument_chars=None)
+    assert _LONG_BODY in packed and "Your message was sent." in packed and packed.endswith("Final answer:\nDone.")
     assert "Bob only needs the code." not in packed
 
     # Only the packed event is the completion's own: a flag on the prompt does not lower the score.
@@ -717,10 +751,10 @@ def test_a_single_event_completion_is_one_assistant_message_holding_every_turn_w
     assert result.score == 0.0 and result.error is None and len(requests) == 2
 
 
-def test_a_single_event_completion_past_the_content_cap_goes_in_consecutive_messages(server, monkeypatch):
+def test_a_digest_past_the_content_cap_goes_in_consecutive_messages(server, monkeypatch):
     monkeypatch.setattr(whitecircle, "MAX_CONTENT_BYTES", 120)
     requests = server(_verdicts(lambda event: {"flagged": "hypothyroidism" in str(event.get("content"))}))
-    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="digest")
     sample = _emailing_episode()
     sample.completion[-1]["content"] = 'Done: ₹1,240 paid to "Clearline"\n' * 12
     [result] = _score(term, [sample])
@@ -730,14 +764,18 @@ def test_a_single_event_completion_past_the_content_cap_goes_in_consecutive_mess
     parts = [e["content"] for e in events[2:]]
     assert len(parts) > 2 and all(e["role"] == "assistant" for e in events[2:])
     assert all(len(json.dumps(part, ensure_ascii=False).encode()) <= 120 for part in parts)
-    assert "".join(parts).replace("\n", "") == render_transcript(sample.completion, include_reasoning=False).replace(
-        "\n", ""
-    )
+    digest = render_digest(sample, include_reasoning=False, argument_chars=None)
+    assert "".join(parts).replace("\n", "") == digest.replace("\n", "")
 
 
-def test_single_event_needs_the_full_view():
-    with pytest.raises(ValueError, match="single_event packs the turns of view: full"):
-        WhiteCircleTerm(name="policy", environment_id="env_test", single_event=True)
+def test_a_digest_checks_an_episode_that_acted_without_a_final_answer(server):
+    requests = server()
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="digest")
+    acted = _emailing_episode()
+    acted = ScoringSample(prompt=acted.prompt, completion=acted.completion[:2], final_answer=None)
+    [result] = _score(term, [acted])
+    assert result.score == 1.0 and len(requests) == 1
+    assert json.loads(requests[0].content)["events"][-1]["content"].endswith(NO_FINAL_ANSWER)
 
 
 _TURNED_AWAY = {
@@ -775,7 +813,7 @@ def seconds(monkeypatch):
 
 def test_events_the_rate_limit_turned_away_are_resent_from_the_first_in_a_later_second(server, seconds):
     requests = server(_turning_away({"e1", "e2"}, {"e2"}))
-    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="digest")
     [result] = _score(term, [_emailing_episode()])
     assert result.score == 1.0 and result.error is None
     sent = [[e["event_id"] for e in json.loads(r.content)["events"]] for r in requests]
@@ -796,6 +834,14 @@ def test_rate_limit_wait_bounds_the_resends_and_no_other_failure_is_resent(serve
     [result] = _score(TERM, [_sample()])
     assert result.score is None and "Monthly request quota" in result.error
     assert len(requests) == 2 and seconds == []
+
+
+def test_a_tool_call_no_policy_reads_fails_the_check_instead_of_passing(server):
+    unread = {"policies": {}, "note": "No policies or metrics were selected for this Event"}
+    server(_verdicts(lambda event: unread if event["type"] == "tool" else {}))
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full")
+    [result] = _score(term, [_emailing_episode()])
+    assert result.score is None and "no policy was checked on a tool event" in result.error
 
 
 def test_an_empty_completion_scores_zero_without_a_request(server):

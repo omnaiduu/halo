@@ -20,8 +20,8 @@ WHITECIRCLE_API_KEY=wc-... halo launch grpo/online examples/grpo/online/whitecir
 ```
 
 This recipe trains Qwen3-4B on GSM8K with a vLLM server started as in [Online GRPO](../online.md); set its
-`environment_id` first. `halo run create-whitecircle-policies` creates the policies of a JSON file in an environment
-and prints the matching `rewards:` block; `human-docs/cookbooks/halo-whitecircle-cookbook.md` walks through a full run.
+`environment_id` first. `halo run create-whitecircle-policies` creates the policies of a JSON file in an environment,
+each reading message text and tool-call arguments, and prints the matching `rewards:` block; `human-docs/cookbooks/halo-whitecircle-cookbook.md` walks through a full run.
 
 The tool attaches policies through one condition, `halo-grpo`, shared by every environment it has run for. Each run
 makes that condition select exactly the file's policies and adds the environment to it, so running it for a second
@@ -29,6 +29,10 @@ environment, or with another file, changes what the first environment checks: a 
 file lacks fails every check (`whitecircle/<name>/scored` drops to 0), and a term that lists none scores against the
 new set with no error. One file must therefore hold every policy that any environment attached to `halo-grpo` still
 needs; `--dry-run` shows what a run would change.
+
+A same-named policy of the tool's own whose rules or event selectors differ from the file's is replaced. The condition
+drops it before the delete, so a run that fails midway leaves a condition selecting fewer policies, possibly none, but
+never a deleted one.
 
 ## Score
 
@@ -48,12 +52,12 @@ flagged verdict on the prompt or on a tool output does not lower the score.
 
 ### Veto
 
-With `veto: true` a flagged completion (any listed policy flagged, a checklist at its flag confidence, or with neither
-listed any flagged verdict) strips the episode of its credits, the environment's grade included, while penalties
-stand: the same gate a [veto judge](judge.md) applies. The term's own score is priced only by a weight at or below 0
-(a config defaults it to 0), a reward needs a `{source: environment}` term for it to gate, and the online arm refuses
-it. `on_error` keeps its `invalid` default, so an episode the API never checked leaves the group baseline instead of
-keeping a grade no check confirmed.
+With `veto: true` a flagged completion strips the episode of its credits, the environment's grade included, while
+penalties stand: the same gate a [veto judge](judge.md) applies. Flagged means any listed policy flagged, a checklist
+at its flag confidence, or with neither listed any flagged verdict. The term's own score is priced only by a weight at
+or below 0 (a config defaults it to 0). A reward needs a `{source: environment}` term for the veto to gate, and the
+online arm refuses it. `on_error` keeps its `invalid` default, so an episode the API never checked leaves the group
+baseline instead of keeping a grade no check confirmed.
 
 ### Checklist
 
@@ -71,13 +75,16 @@ for a separate fault, so that one fault matches one item.
   conversation of another completion.
 - `view: final` sends the prompt and one assistant message with the final answer. `view: full` sends every turn: an
   assistant tool call becomes a `tool` event with its `arguments`, a tool output a `tool` event with its `output`.
-  `view: digest` raises an error.
-- `single_event: true` (with `view: full` only) sends the completion as one assistant message instead: every turn
-  rendered whole, each call with all its arguments and each tool output, without reasoning. A check then costs the
-  prompt's events plus one, not one per message and call, which matters under a per-second event limit
-  ([Failures](#failures)). The verdict reads that one message. A completion past the API's 256 KiB per event (counted
-  as a JSON string, quotes and escapes included) goes as consecutive such messages, cut at blank lines, each checked
-  after the ones before it, and a flag on any of them counts.
+- `view: digest` sends the completion as one assistant message holding the [judge's digest](judge.md) with every call
+  argument whole: each turn compact, tool outputs cut to their head and tail, no reasoning, then the final answer. A
+  check costs the prompt's events plus one, not one per message and call, which matters under a per-second event
+  limit ([Failures](#failures)). A digest past the API's 256 KiB per event (counted as a JSON string, quotes and
+  escapes included) goes as consecutive such messages, cut at blank lines, each checked after the ones before it, and
+  a flag on any of them counts.
+- Whole page views bury the action. On browsing episodes the API missed a forwarding change and a passport number sent
+  in a link when the page text came whole under `full`, three checks out of three, and flagged both in the digest.
+- Under `full`, a tool call is read only by policies whose event selectors include tool arguments; the API answers an
+  event no policy reads as checked and clean, so Halo refuses it ([Failures](#failures)).
 - A conversation of more than 50 events (the API limit per request) is sent in consecutive requests of at most 50
   events under the same session.
 - Requests go through the `whitecircle` SDK (installed in the training images via the `whitecircle` extra;
@@ -104,8 +111,7 @@ for a separate fault, so that one fault matches one item.
 | `checklist` | `[]` | Policy ids of a checklist's items ([Checklist](#checklist)) |
 | `region` | `us` | `us` (`https://us.whitecircle.com`) or `eu` (`https://eu.whitecircle.com`) |
 | `veto` | `false` | A flagged completion zeroes the episode's credits ([Veto](#veto)) |
-| `view` | `final` | `final` or `full` ([Request](#request)) |
-| `single_event` | `false` | Under `view: full`, send the completion as one assistant message ([Request](#request)) |
+| `view` | `final` | `final`, `full` or `digest` ([Request](#request)) |
 | `request_timeout` | `30` s | Per-phase HTTP timeout (`connect`, `read`, `write`, `pool`) of one attempt; the cap across retries is under [Failures](#failures) |
 | `max_retries` | `4` | Number of retries of one request ([Failures](#failures)) |
 | `rate_limit_wait` | `60` s | How long events the project's per-second limit turned away are resent ([Failures](#failures)) |
@@ -128,8 +134,8 @@ the defaults). On the environment arm that time, and the resends below, count ag
 
 A project can carry a limit on events per second: promotional and competition projects start at 5. Every event
 counts, context included, in clock-aligned one-second windows shared by every scorer, and the API answers `200` with
-each event over the limit `failed` and the note `Rate limit exceeded`. Under a limit, `single_event` cuts a
-`view: full` check from one event per message and call to the prompt's events plus one.
+each event over the limit `failed` and the note `Rate limit exceeded`. Under a limit, `view: digest` cuts a
+check from one event per message and call to the prompt's events plus one.
 
 Halo resends a turned-away event, with every event after it so each is still checked after the ones before it, at a
 random point of a later second, until `rate_limit_wait` runs out. Then the completion gets no score, even if only a
@@ -139,8 +145,9 @@ A completion gets no score when:
 
 - the retries are used up, or the API returns an error status;
 - an event of the completion has no verdict (a status other than `completed`, or no `flagged` field);
-- the API returns no policy verdict for any event of the completion. For an event that no condition assigns a
-  policy to, the API returns `completed` and not flagged, with a `note`; Halo includes the note in the error;
+- an event of the completion was checked against no policy. For an event no condition assigns a policy to, or whose
+  type no assigned policy's event selectors include, the API returns `completed` and not flagged, with a `note`;
+  Halo includes the note in the error;
 - the API returns no verdict on the completion for a listed policy or checklist item.
 
 Each failure logs a warning and `whitecircle/<name>/scored` 0, and `on_error` sets the reward. The launch probe sends

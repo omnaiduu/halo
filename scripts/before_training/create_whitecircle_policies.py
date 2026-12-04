@@ -10,8 +10,9 @@ and its term lists them as ``checklist:``. The judge reads a policy's name, so a
     WHITECIRCLE_API_KEY=wc-... halo run create-whitecircle-policies \\
         --environment-id <id> --policies examples/grpo/online/whitecircle/policies.json
 
-One condition, ``halo-grpo``, selects every policy of the file for the environment. A policy whose name already exists
-is reused when its rules match the file's, so a rerun creates nothing twice. With other rules, one that ``halo-grpo``
+One condition, ``halo-grpo``, selects every policy of the file for the environment, and each policy reads message text
+and tool-call arguments. A policy whose name already exists is reused when its rules and the events it reads match, so
+a rerun creates nothing twice. Otherwise, one that ``halo-grpo``
 alone selects (this tool's own) is replaced by the file's version; any other stops the run before it changes anything,
 naming every such policy, as they are not the file's to change. ``--dry-run`` prints what a run would reuse, replace
 and create, and changes nothing."""
@@ -31,6 +32,8 @@ if TYPE_CHECKING:
     from whitecircle import Rule, WhiteCircle
 
 CONDITION_NAME = "halo-grpo"
+# The completion's own events the scorer reads: message text and tool-call arguments.
+EVENT_SELECTORS = ({"type": "message", "field": "content"}, {"type": "tool", "field": "arguments"})
 
 
 class SyncPlan(NamedTuple):
@@ -60,7 +63,9 @@ def _rule_texts(rules: Sequence[Rule]) -> list[tuple[str, str]]:
 
 
 def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], owned: set[str]) -> SyncPlan:
-    """Reads only. A same-named policy outside ``owned`` with other rules stops the run, every such policy named."""
+    """Reads only. A same-named policy is reused when its rules and event selectors match the file's; outside
+    ``owned``, one that differs stops the run, every such policy named."""
+    wanted = {(selector["type"], selector["field"]) for selector in EVENT_SELECTORS}
     reused: dict[str, str] = {}
     replaced: dict[str, str] = {}
     foreign: list[str] = []
@@ -69,8 +74,9 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
         policy_id = existing.get(name)
         if policy_id is None:
             continue
-        current = client.policies.get(policy_id).rules
-        if _rule_texts(current) == _rule_texts(_rules(spec)):
+        current = client.policies.get(policy_id)
+        selectors = {(selector.type, selector.field) for selector in current.event_selector_list}
+        if _rule_texts(current.rules) == _rule_texts(_rules(spec)) and selectors == wanted:
             reused[name] = policy_id
         elif policy_id in owned:
             replaced[name] = policy_id
@@ -78,8 +84,8 @@ def plan_sync(client: WhiteCircle, specs: list[dict], existing: dict[str, str], 
             foreign.append(name)
     if foreign:
         raise SystemExit(
-            f"policies named {foreign} already exist with other rules; rename them in the file or in White Circle, or "
-            "delete the existing ones"
+            f"policies named {foreign} already exist with other rules or event selectors; rename them in the file or "
+            "in White Circle, or delete the existing ones"
         )
     created = tuple(dict.fromkeys(spec["name"] for spec in specs if spec["name"] not in existing))
     return SyncPlan(reused, replaced, created)
@@ -120,10 +126,10 @@ def sync(
     stale = set(plan.replaced.values())
     if stale:
         assert condition is not None
+        # Even with nothing to keep: a create that fails then leaves a condition that selects no policy, which every
+        # check refuses, rather than one that selects a deleted policy.
         kept = [policy_id for policy_id in condition.policy_ids if policy_id not in stale]
-        # With every selected policy stale there is nothing to keep, and the final update is the one that repoints.
-        if kept:
-            client.conditions.update(condition.id, policy_ids=kept)
+        client.conditions.update(condition.id, policy_ids=kept)
         for policy_id in stale:
             # Delete and recreate rather than update in place so a changed policy gets a new id.
             client.policies.delete(policy_id)
@@ -133,7 +139,7 @@ def sync(
             created = client.policies.create(
                 name=spec["name"],
                 rules=_rules(spec),
-                content_type="any",
+                event_selector_list=list(EVENT_SELECTORS),
                 applies_to="output",
                 mode="prod",
             )

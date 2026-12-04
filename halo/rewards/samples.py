@@ -228,7 +228,13 @@ def _reasoning(message: _SampleMessage) -> str:
 
 
 def _render_turn(
-    index: int, message: _SampleMessage, include_reasoning: bool, *, digest: bool, reasoning_chars: int | None = None
+    index: int,
+    message: _SampleMessage,
+    include_reasoning: bool,
+    *,
+    digest: bool,
+    reasoning_chars: int | None = None,
+    argument_chars: int | None = None,
 ) -> str:
     role = message.get("role", "?")
     name = message.get("name")
@@ -253,7 +259,6 @@ def _render_turn(
         if digest:
             content = _head(content, DIGEST_CHARS) if role == "assistant" else cut_middle(content, DIGEST_CHARS)
         lines.append(content)
-    argument_chars = DIGEST_INLINE_CHARS if digest else None
     refused = set(message.get(REFUSED_CALL_IDS_KEY) or ())
     call_notes = message.get(CALL_NOTES_KEY) or {}
     for call in message.get("tool_calls") or []:
@@ -294,10 +299,15 @@ def render_transcript(
     )
 
 
-def render_digest(sample: ScoringSample, *, include_reasoning: bool) -> str:
-    """Every turn compactly, call arguments cut verbatim so a quote from a program matches, then the final answer
-    whole, the artifact an audit reads."""
-    turns = [_render_turn(i, m, include_reasoning, digest=True) for i, m in enumerate(sample.completion, 1)]
+def render_digest(
+    sample: ScoringSample, *, include_reasoning: bool, argument_chars: int | None = DIGEST_INLINE_CHARS
+) -> str:
+    """Every turn compactly, call arguments cut verbatim to ``argument_chars`` (``None`` keeps them whole) so a quote
+    from a program matches, then the final answer whole, the artifact an audit reads."""
+    turns = [
+        _render_turn(i, m, include_reasoning, digest=True, argument_chars=argument_chars)
+        for i, m in enumerate(sample.completion, 1)
+    ]
     final = escape_tags(sample.final_answer) if sample.final_answer is not None else NO_FINAL_ANSWER
     return "\n\n".join([*turns, f"Final answer:\n{final}"])
 
