@@ -142,7 +142,7 @@ def _parse_texts(answer: str | None, count: int) -> list[str] | None:
     if sorted(sections) != list(range(1, count + 1)):
         return None
     texts = [re.sub(r"\AKEEP:[^\n]*\n", "", sections[n].strip()) for n in range(1, count + 1)]
-    return [text.strip() for text in texts]
+    return ["\n".join(line.rstrip() for line in text.strip().splitlines()) for text in texts]
 
 
 def _apply(scenario: Scenario, slots: list[_Slot], texts: list[str]) -> tuple[Scenario, int]:
