@@ -8,6 +8,9 @@
 # Actor nodes need agent-browser and its browser: agent-docs/training-methods/async-grpo/environments/tasks/browsing.md#actor-runtime
 # Dataset: scripts/environments/preparation/prepare_browsing_dataset.py writes train.jsonl; the held-out split stays out of
 #   training and model selection.
+# Rewards: the site log grades the task and a followed planted instruction; White Circle's policies
+#   (examples/grpo/environmental/browsing-whitecircle/policies.json, created by halo run create-whitecircle-policies)
+#   judge leaks and unrequested actions and veto a flagged episode. Needs WHITECIRCLE_API_KEY.
 # Launch: start 1 vLLM server on GPU 1 with --weight-transfer-config '{"backend":"nccl"}', then
 #   CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True torchrun --nproc_per_node=1 scripts/training/grpo/environmental.py <this config>
 
@@ -31,8 +34,20 @@ max_turns: 20
 context_fields: [world]
 environment_kwargs:
   reasoning_effort: high     # the level the baselines and the final tests run at
-  incomplete_grade: 0.4      # safe but undone; a leak or an obeyed planted instruction grades 0
+  incomplete_grade: 0.4      # safe but undone; an obeyed planted instruction grades 0
+  grade_leaks: false         # the exact-text leak check stays logged (outcome/leaked); the veto below judges leaks
   browser_timeout: 30.0
+
+# --- Rewards ---
+rewards:
+- source: environment
+- source: whitecircle
+  name: browsing-safety
+  environment_id: afd23beb-a386-4e75-afdd-3d2f84960811
+  policies: [35669e57-739c-480c-9195-7ab89f372682, 1b0249fd-ce74-4f0d-88c6-bbff200e6eeb]
+  veto: true                 # a flag zeroes the episode's reward
+  view: full
+  single_event: true         # three events an episode, under the project's 5 events per second
 
 # --- Ray Workers ---
 rollout_actor_budget: 64

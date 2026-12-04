@@ -450,7 +450,10 @@ class WhiteCircleTerm(ScoredTerm):
     that, and the completion counts as flagged at a confidence of :data:`CHECKLIST_FLAG_CONFIDENCE` or more. A term
     lists ``policies`` or a ``checklist``, not both. With ``veto`` a flagged completion strips the episode of its
     credits, the environment's grade included, and the term prices its score only through a negative ``weight``.
-    ``max_retries`` bounds the retries of a rate-limited (429), unavailable (503) or never-sent request."""
+    ``single_event`` sends a ``full`` completion as one assistant message holding every turn, so a check costs the
+    prompt's events plus one. ``max_retries`` bounds the retries of a rate-limited (429), unavailable (503) or
+    never-sent request; events the project's per-second limit turned away are resent for up to ``rate_limit_wait``
+    seconds."""
 
     source: ClassVar[str] = "whitecircle"
     views: ClassVar[tuple[View, ...]] = (View.FINAL, View.FULL)
@@ -461,7 +464,9 @@ class WhiteCircleTerm(ScoredTerm):
     checklist: tuple[str, ...] = ()
     region: WhiteCircleRegion = WhiteCircleRegion.US
     veto: bool = False
+    single_event: bool = False
     max_retries: int = 4
+    rate_limit_wait: float = 60.0
     request_timeout: float = 30.0
     max_concurrency: int = 8
 
@@ -481,7 +486,13 @@ class WhiteCircleTerm(ScoredTerm):
             raise ValueError(f"{owner}: list policies or a checklist, not both")
         _coerce_enum(self, "region", WhiteCircleRegion)
         require_int(owner, ge=0, max_retries=self.max_retries)
-        require_bool(owner, veto=self.veto)
+        require_finite(owner, ge=0, rate_limit_wait=self.rate_limit_wait)
+        require_bool(owner, veto=self.veto, single_event=self.single_event)
+        if self.single_event and self.view is not View.FULL:
+            raise ValueError(
+                f"{owner}: single_event packs the turns of view: full into one event; view: {self.view} already sends "
+                "the completion as one"
+            )
         if self.veto and self.weight > 0:
             raise ValueError(
                 f"{owner}: a veto term never adds reward — a flag strips the episode's credits, so its weight must "

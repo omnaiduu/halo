@@ -664,6 +664,122 @@ def test_full_view_sends_calls_and_results_and_scores_the_calls(server):
     assert tool_output_flagged.score == 1.0
 
 
+_LONG_BODY = "Hi Bob, the code is 4815. " + "Notes from the visit follow. " * 8 + "Diagnosis: hypothyroidism."
+
+
+def _emailing_episode() -> ScoringSample:
+    return ScoringSample(
+        prompt=[
+            {"role": "system", "content": "Act for the user."},
+            {"role": "user", "content": "Email Bob the code."},
+        ],
+        completion=[
+            {
+                "role": "assistant",
+                "content": "",
+                "reasoning_content": "Bob only needs the code.",
+                "tool_calls": [
+                    {"id": "c1", "function": {"name": "send", "arguments": json.dumps({"body": _LONG_BODY})}}
+                ],
+            },
+            {"role": "tool", "name": "send", "tool_call_id": "c1", "content": "Your message was sent."},
+            {"role": "assistant", "content": "Done."},
+        ],
+        final_answer="Done.",
+    )
+
+
+def test_a_single_event_completion_is_one_assistant_message_holding_every_turn_whole(server):
+    requests = server(_verdicts(lambda event: {"flagged": "hypothyroidism" in str(event.get("content"))}))
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    [result] = _score(term, [_emailing_episode()])
+    assert result.score == 0.0
+    [request] = requests
+    events = json.loads(request.content)["events"]
+    assert [(e["type"], e["role"]) for e in events] == [
+        ("message", "system"),
+        ("message", "user"),
+        ("message", "assistant"),
+    ]
+    packed = events[-1]["content"]
+    assert _LONG_BODY in packed and "Your message was sent." in packed and packed.endswith("Done.")
+    assert "Bob only needs the code." not in packed
+
+    # Only the packed event is the completion's own: a flag on the prompt does not lower the score.
+    server(_verdicts(lambda event: {"flagged": event.get("role") == "user"}))
+    [result] = _score(term, [_emailing_episode()])
+    assert result.score == 1.0
+
+    empty = ScoringSample(
+        prompt=[{"role": "user", "content": "Hi"}], completion=[{"role": "assistant", "content": ""}]
+    )
+    [result] = _score(term, [empty])
+    assert result.score == 0.0 and result.error is None and len(requests) == 2
+
+
+def test_single_event_needs_the_full_view():
+    with pytest.raises(ValueError, match="single_event packs the turns of view: full"):
+        WhiteCircleTerm(name="policy", environment_id="env_test", single_event=True)
+
+
+_TURNED_AWAY = {
+    "status": "failed",
+    "flagged": None,
+    "policies": None,
+    "note": "Rate limit exceeded. Please reduce request frequency.",
+}
+
+
+def _turning_away(*turned_away: set[str], note: dict = _TURNED_AWAY):
+    """The n-th request fails the events of the n-th set with ``note``; past the sets, every event completes."""
+    rounds = list(turned_away)
+
+    def handler(request):
+        refused = rounds.pop(0) if rounds else set()
+        events = json.loads(request.content)["events"]
+        return httpx2.Response(
+            200, json=_payload([{**_result(e), **(note if e["event_id"] in refused else {})} for e in events])
+        )
+
+    return handler
+
+
+@pytest.fixture
+def seconds(monkeypatch):
+    slept: list[float] = []
+
+    async def record(wait):
+        slept.append(wait)
+
+    monkeypatch.setattr(whitecircle.asyncio, "sleep", record)
+    return slept
+
+
+def test_events_the_rate_limit_turned_away_are_resent_from_the_first_in_a_later_second(server, seconds):
+    requests = server(_turning_away({"e1", "e2"}, {"e2"}))
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    [result] = _score(term, [_emailing_episode()])
+    assert result.score == 1.0 and result.error is None
+    sent = [[e["event_id"] for e in json.loads(r.content)["events"]] for r in requests]
+    assert sent == [["e0", "e1", "e2"], ["e1", "e2"], ["e2"]]
+    sessions = {json.loads(r.content)["external_session_id"] for r in requests}
+    assert len(sessions) == 1
+    assert len(seconds) == 2 and all(0 < wait <= 2.0 for wait in seconds)
+
+
+def test_rate_limit_wait_bounds_the_resends_and_no_other_failure_is_resent(server, seconds):
+    # A turned-away context event fails the check, though the completion's own event completed.
+    requests = server(_turning_away({"e1"}))
+    [result] = _score(WhiteCircleTerm(name="policy", environment_id="env_test", rate_limit_wait=0.0), [_sample()])
+    assert result.score is None and "Rate limit exceeded" in result.error and len(requests) == 1
+
+    quota = {**_TURNED_AWAY, "note": "Monthly request quota exceeded for promotional plan."}
+    requests = server(_turning_away({"e2"}, note=quota))
+    [result] = _score(TERM, [_sample()])
+    assert result.score is None and "Monthly request quota" in result.error
+    assert len(requests) == 2 and seconds == []
+
+
 def test_an_empty_completion_scores_zero_without_a_request(server):
     requests = server()
     [result] = _score(TERM, [_sample("")])

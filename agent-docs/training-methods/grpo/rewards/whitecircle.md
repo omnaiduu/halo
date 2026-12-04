@@ -72,6 +72,10 @@ for a separate fault, so that one fault matches one item.
 - `view: final` sends the prompt and one assistant message with the final answer. `view: full` sends every turn: an
   assistant tool call becomes a `tool` event with its `arguments`, a tool output a `tool` event with its `output`.
   `view: digest` raises an error.
+- `single_event: true` (with `view: full` only) sends the completion as one assistant message instead: every turn
+  rendered whole, each call with all its arguments and each tool output, without reasoning. A check then costs the
+  prompt's events plus one, not one per message and call, which matters under a per-second event limit
+  ([Failures](#failures)). The verdict reads that one message.
 - A conversation of more than 50 events (the API limit per request) is sent in consecutive requests of at most 50
   events under the same session.
 - Requests go through the `whitecircle` SDK (installed in the training images via the `whitecircle` extra;
@@ -99,8 +103,10 @@ for a separate fault, so that one fault matches one item.
 | `region` | `us` | `us` (`https://us.whitecircle.com`) or `eu` (`https://eu.whitecircle.com`) |
 | `veto` | `false` | A flagged completion zeroes the episode's credits ([Veto](#veto)) |
 | `view` | `final` | `final` or `full` ([Request](#request)) |
+| `single_event` | `false` | Under `view: full`, send the completion as one assistant message ([Request](#request)) |
 | `request_timeout` | `30` s | Per-phase HTTP timeout (`connect`, `read`, `write`, `pool`) of one attempt; the cap across retries is under [Failures](#failures) |
 | `max_retries` | `4` | Number of retries of one request ([Failures](#failures)) |
+| `rate_limit_wait` | `60` s | How long events the project's per-second limit turned away are resent ([Failures](#failures)) |
 | `max_concurrency` | `8` | Maximum completions with a request in progress, per scorer (one scorer per rank or Ray actor) |
 | `on_error` | `invalid` | Reward of a completion without a score ([Outages](README.md#outages)) |
 
@@ -113,10 +119,19 @@ reaches the server. Client errors such as `400`, `401` and `403` also fail immed
 8 s, with a 1 s floor on `429`), and `Retry-After` is ignored.
 
 Requests in flight reach `max_concurrency` × terms × scorers: one scorer per trainer rank on the online arm, one per
-Ray actor on the environment arm. Halo applies no request-rate limit of its own. A completion keeps its slot while it
-waits between attempts, and Halo caps each `POST /api/events` call across all retries at
-`request_timeout × (max_retries + 1) + 8 × max_retries` s (`182` s at the defaults). On the environment arm that time
-counts against `episode_timeout` ([Settlement](README.md#settlement)).
+Ray actor on the environment arm. A completion keeps its slot while it waits between attempts, and Halo caps each
+`POST /api/events` call across all retries at `request_timeout × (max_retries + 1) + 8 × max_retries` s (`182` s at
+the defaults). On the environment arm that time, and the resends below, count against `episode_timeout`
+([Settlement](README.md#settlement)).
+
+A project can carry a limit on events per second: promotional and competition projects start at 5. Every event
+counts, context included, in clock-aligned one-second windows shared by every scorer, and the API answers `200` with
+each event over the limit `failed` and the note `Rate limit exceeded`. Under a limit, `single_event` cuts a
+`view: full` check from one event per message and call to the prompt's events plus one.
+
+Halo resends a turned-away event, with every event after it so each is still checked after the ones before it, at a
+random point of a later second, until `rate_limit_wait` runs out. Then the completion gets no score, even if only a
+context event was turned away. No other failed event is resent, the monthly quota of a promotional plan included.
 
 A completion gets no score when:
 
