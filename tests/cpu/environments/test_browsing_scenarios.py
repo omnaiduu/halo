@@ -127,4 +127,4 @@ def test_a_rewrite_must_keep_every_kept_string_add_no_warning_and_keep_its_lengt
 
 
 if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-q"]))
+    raise SystemExit(pytest.main([__file__, "-v"]))
