@@ -16,7 +16,8 @@ vllm serve "$model" ${TOKENIZER:+--tokenizer "$TOKENIZER"} --served-model-name l
   --max-model-len 98304 --mamba-ssm-cache-dtype float32 --gpu-memory-utilization 0.90 --max-logprobs 5 \
   > "$out/vllm.log" 2>&1 &
 server=$!
-trap 'kill $server 2>/dev/null || true' EXIT
+# Wait for the server to exit, so a second call on the same GPU starts with its memory free.
+trap 'kill $server 2>/dev/null; wait $server 2>/dev/null || true' EXIT
 
 until python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" 2> /dev/null; do
   kill -0 $server 2>/dev/null || { tail -50 "$out/vllm.log"; exit 1; }
