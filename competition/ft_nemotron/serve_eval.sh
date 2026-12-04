@@ -2,7 +2,8 @@
 # Serve a Lightning checkpoint with vLLM on this machine and answer harness request files with it.
 # Usage: bash competition/ft_nemotron/serve_eval.sh <model path or hub id> <out dir> <requests.jsonl>...
 # Runs in Halo's vLLM image (public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0). Each request file's replies land in
-# <out dir>/<file name>, in the harness's raw-reply format with the top-5 token log-probabilities.
+# <out dir>/<file name>, in the harness's raw-reply format with the top-5 token log-probabilities. Set TOKENIZER to
+# load the tokenizer from elsewhere, for a checkpoint saved without one.
 set -euo pipefail
 
 model=$1
@@ -11,8 +12,8 @@ shift 2
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
-vllm serve "$model" --served-model-name lightning --port 8000 --max-model-len 98304 \
-  --mamba-ssm-cache-dtype float32 --gpu-memory-utilization 0.90 --max-logprobs 5 \
+vllm serve "$model" ${TOKENIZER:+--tokenizer "$TOKENIZER"} --served-model-name lightning --port 8000 \
+  --max-model-len 98304 --mamba-ssm-cache-dtype float32 --gpu-memory-utilization 0.90 --max-logprobs 5 \
   > "$out/vllm.log" 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null || true' EXIT
