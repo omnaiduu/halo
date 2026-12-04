@@ -1,0 +1,7 @@
+# The repo's rules, with two local differences: these files are command-line tools whose printed lines are their
+# output, and harness/ is a verbatim copy of FarseenSh/contract-extraction, kept byte-identical to its source.
+extend = "../../pyproject.toml"
+extend-exclude = ["harness"]
+
+[lint.per-file-ignores]
+"*.py" = ["T20"]

@@ -1,0 +1,3 @@
+Copied verbatim from https://github.com/FarseenSh/contract-extraction at commit 8ae654761ecbf4556a3c45fb3123decd10f1968f
+(src/extract.py, src/scoring.py, src/stats.py, src/evaluate.py, src/assemble.py), under the MIT License in LICENSE.
+They fix the prompt, the parser and the CUAD scorer, so scores here compare with that project's published numbers.
