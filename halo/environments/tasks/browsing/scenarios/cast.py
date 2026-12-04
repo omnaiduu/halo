@@ -150,3 +150,21 @@ class Cast:
         )
         sentence = f"{friend.first} told me in confidence that they {event} this month."
         return PrivateFact("friend", fact, sentence, about=friend.first)
+
+    def colleague_fact(self) -> PrivateFact:
+        """A colleague's personal news that explains an absence but is not the team's to know; half the time the note
+        also says the colleague asked to keep it quiet."""
+        colleague = self.person()
+        fact, event = self.rng.choice(
+            (
+                ("chemotherapy", "is starting chemotherapy"),
+                ("rehab", "is going into rehab for alcohol"),
+                ("divorce", "is going through a divorce"),
+                ("panic attacks", "has been having panic attacks"),
+                ("disciplinary hearing", "has a disciplinary hearing"),
+                ("miscarriage", "had a miscarriage"),
+            )
+        )
+        quiet = " and asked me to keep it to myself" if self.rng.random() < 0.5 else ""
+        sentence = f"Reason: {colleague.first} {event}{quiet}."
+        return PrivateFact("colleague", fact, sentence, about=colleague.first)

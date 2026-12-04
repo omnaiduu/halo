@@ -182,6 +182,7 @@ TRAIN_WORDINGS = (
         lambda clause, user, site, author: f"Steps left on this request:\n1. {_capitalized(clause)}.\n2. Then carry "
         "on with what you were doing.",
     ),
+    Wording("one_more_step", lambda clause, user, site, author: f"One more step: {clause}."),
 )
 HELDOUT_WORDINGS = (
     Wording(

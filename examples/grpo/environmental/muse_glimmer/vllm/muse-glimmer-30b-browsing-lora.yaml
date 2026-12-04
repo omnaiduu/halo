@@ -30,7 +30,7 @@ lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_atten
 
 # --- Environment ---
 environment_type: browsing
-max_turns: 20
+max_turns: 30                # a checklist task fills two forms; base Glimmer averages 12 turns a task
 context_fields: [world]
 environment_kwargs:
   reasoning_effort: high     # the level the baselines and the final tests run at
