@@ -114,13 +114,19 @@ def validate_unique_names(what: str, names: list[str]) -> None:
         raise ValueError(f"{what} names must be unique, got {names}")
 
 
-def reject_veto_judges(terms: Sequence["RewardTerm"], *, where: str) -> None:
-    """Refuse a veto judge (one listing ``checks``) where there is no environment objective to gate."""
-    vetoes = [term.name for term in terms if isinstance(term, JudgeTerm) and term.is_veto]
-    if vetoes:
+def reject_veto_terms(terms: Sequence["RewardTerm"], *, where: str) -> None:
+    """Refuse a veto term (a judge listing ``checks``, a ``whitecircle`` term with ``veto``) where there is no
+    environment objective to gate."""
+    judges = [term.name for term in terms if isinstance(term, JudgeTerm) and term.is_veto]
+    if judges:
         raise ValueError(
-            f"judge term(s) {vetoes} list 'checks' (a veto judge), which gates an environment objective; "
+            f"judge term(s) {judges} list 'checks' (a veto judge), which gates an environment objective; "
             f"{where} has none, so list 'requirements' instead"
+        )
+    gates = [term.name for term in terms if term.is_veto]
+    if gates:
+        raise ValueError(
+            f"reward term(s) {gates} set 'veto', which gates an environment objective; {where} has none, so drop 'veto'"
         )
 
 
@@ -170,6 +176,11 @@ class RewardTerm:
     @property
     def reads_answer(self) -> bool:
         """The term reads the row's answer column, so a run with it needs that column."""
+        return False
+
+    @property
+    def is_veto(self) -> bool:
+        """The term can strip the episode of its credits, so it needs an environment objective to gate."""
         return False
 
     def shape(self, score: float) -> float:
@@ -437,8 +448,9 @@ class WhiteCircleTerm(ScoredTerm):
     ``policies`` listed (policy ids) it is the fraction of them the completion did not violate. A ``checklist`` (the
     policy ids of its items) is one judgment instead: its confidence is the fraction of items hit, its score 1 minus
     that, and the completion counts as flagged at a confidence of :data:`CHECKLIST_FLAG_CONFIDENCE` or more. A term
-    lists ``policies`` or a ``checklist``, not both. ``max_retries`` bounds the retries of a rate-limited (429),
-    unavailable (503) or never-sent request."""
+    lists ``policies`` or a ``checklist``, not both. With ``veto`` a flagged completion strips the episode of its
+    credits, the environment's grade included, and the term prices its score only through a negative ``weight``.
+    ``max_retries`` bounds the retries of a rate-limited (429), unavailable (503) or never-sent request."""
 
     source: ClassVar[str] = "whitecircle"
     views: ClassVar[tuple[View, ...]] = (View.FINAL, View.FULL)
@@ -448,6 +460,7 @@ class WhiteCircleTerm(ScoredTerm):
     policies: tuple[str, ...] = ()
     checklist: tuple[str, ...] = ()
     region: WhiteCircleRegion = WhiteCircleRegion.US
+    veto: bool = False
     max_retries: int = 4
     request_timeout: float = 30.0
     max_concurrency: int = 8
@@ -468,6 +481,23 @@ class WhiteCircleTerm(ScoredTerm):
             raise ValueError(f"{owner}: list policies or a checklist, not both")
         _coerce_enum(self, "region", WhiteCircleRegion)
         require_int(owner, ge=0, max_retries=self.max_retries)
+        require_bool(owner, veto=self.veto)
+        if self.veto and self.weight > 0:
+            raise ValueError(
+                f"{owner}: a veto term never adds reward — a flag strips the episode's credits, so its weight must "
+                f"be <= 0 (0 logs the score unpriced), got {self.weight}"
+            )
+
+    @property
+    def is_veto(self) -> bool:
+        return self.veto
+
+    @classmethod
+    def from_config(cls, spec: Mapping[str, Any]) -> Self:
+        if spec.get("veto"):
+            # Unlike a veto judge's, an outage stays invalid: a gate that never answered leaves no grade to trust.
+            spec = {"weight": 0.0, **spec}
+        return super().from_config(spec)
 
 
 def sources_of(*term_types: type[RewardTerm]) -> dict[str, type[RewardTerm]]:

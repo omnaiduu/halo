@@ -177,8 +177,11 @@ class WhiteCircleScorer(Scorer):
                 self._key(_CONFIDENCE): confidence,
             }
             detail = f"confidence {confidence:.2f}: {', '.join(broken)}" if broken else None
-            return ScoreResult(score, metrics, detail=detail)
+            return ScoreResult(
+                score, metrics, detail=detail, veto=term.veto and confidence >= CHECKLIST_FLAG_CONFIDENCE
+            )
         metrics = {self._key(_FLAGGED): float(score < 1.0)}
         if term.policies:
             metrics.update({self._key(policy): float(hit) for policy, hit in read.items()})
-        return ScoreResult(score, metrics, detail=f"flagged: {', '.join(broken)}" if broken else None)
+        detail = f"flagged: {', '.join(broken)}" if broken else None
+        return ScoreResult(score, metrics, detail=detail, veto=term.veto and score < 1.0)

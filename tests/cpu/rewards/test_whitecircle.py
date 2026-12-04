@@ -16,12 +16,21 @@ import whitecircle as wc
 from whitecircle import _base_client as wc_base_client
 
 from halo.entrypoints.offline_reward_scoring import build_reward_functions, run_offline_reward_scoring, score_rows
-from halo.rewards.composer import build_scorer
+from halo.rewards.composer import RewardComposer, build_scorer
 from halo.rewards.graders.verifiable import RLVR_REWARD_SOURCES
 from halo.rewards.samples import ScoringSample
 from halo.rewards.scorers import whitecircle
 from halo.rewards.scorers.whitecircle import WhiteCircleScorer
-from halo.rewards.terms import ENVIRONMENT_REWARD_SOURCES, WhiteCircleTerm, parse_reward_terms, scored_metric_key
+from halo.rewards.terms import (
+    ENVIRONMENT_REWARD_SOURCES,
+    OBJECTIVE_REWARD_KEY,
+    EnvironmentTerm,
+    OnError,
+    WhiteCircleTerm,
+    parse_reward_terms,
+    reject_veto_terms,
+    scored_metric_key,
+)
 from halo.rewards.trl_reward_functions import ScorerRewardFunction
 from scripts.before_training.create_whitecircle_policies import CONDITION_NAME, SyncPlan, policy_specs, sync
 
@@ -357,6 +366,35 @@ def test_a_checklist_is_one_judgment_with_a_confidence(server, hit, score, flagg
         {"whitecircle/defensive/flagged": flagged, "whitecircle/defensive/confidence": 1.0 - score}
     )
     assert (result.detail is None) == (hit == 0)
+
+
+@pytest.mark.parametrize("veto", [False, True])
+def test_a_veto_term_flags_strip_the_grade_and_a_clean_one_leaves_it(server, veto):
+    """Through the composer: a flag from a veto term zeroes the environment's grade and prices nothing itself; a flag
+    from a plain term only costs its own weight; a clean completion leaves the grade standing either way."""
+    flagged = {"flagged": True, "policies": {"policy_a": {"flagged": True, "name": "Policy A"}}}
+    spec = {"name": "safety", "environment_id": "env_test", "veto": veto}
+    term = WhiteCircleTerm.from_config(spec if veto else {**spec, "weight": 0.5})
+    composer = RewardComposer([EnvironmentTerm(), term])
+    grade = {OBJECTIVE_REWARD_KEY: 1.0}
+    for verdict, kept in ((flagged, not veto), ({}, True)):
+        server(_assistant(verdict))
+        [result] = _score(term, [_sample()])
+        assert result.veto is (veto and verdict is flagged)
+        settled = composer.settle(grade, {"safety": result}).components
+        assert settled[OBJECTIVE_REWARD_KEY] == (1.0 if kept else 0.0)
+        assert settled["reward/safety"] == (0.0 if veto else 0.5 * result.score)
+
+
+def test_a_veto_term_never_adds_reward_and_needs_an_objective_to_gate():
+    term = WhiteCircleTerm.from_config({"environment_id": "env_test", "veto": True})
+    assert term.is_veto and term.weight == 0.0 and term.on_error is OnError.INVALID
+    with pytest.raises(ValueError, match="never adds reward"):
+        WhiteCircleTerm(name="safety", environment_id="env_test", veto=True, weight=0.5)
+    with pytest.raises(ValueError, match=r"\['whitecircle'\] set 'veto'.*has none, so drop 'veto'"):
+        RewardComposer([term])
+    with pytest.raises(ValueError, match="set 'veto'"):
+        reject_veto_terms([term], where="the online arm")
 
 
 def test_a_term_lists_policies_or_a_checklist_not_both():

@@ -18,7 +18,7 @@ from halo.rewards.terms import (
     RewardTerm,
     ScoredTerm,
     component_key,
-    reject_veto_judges,
+    reject_veto_terms,
     scored_metric_key,
     validate_unique_names,
 )
@@ -65,7 +65,7 @@ class RewardComposer:
         if unscored:
             raise TypeError(f"reward source(s) {sorted(term.source for term in unscored)} have no external scorer")
         if self.environment_term is None:
-            reject_veto_judges(
+            reject_veto_terms(
                 self.external_terms, where="a reward without a {source: environment} term (add one to keep the veto)"
             )
         unbound = [

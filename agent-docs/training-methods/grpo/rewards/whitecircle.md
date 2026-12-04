@@ -46,6 +46,15 @@ flagged verdict on the prompt or on a tool output does not lower the score.
 - A term lists `policies` or `checklist`, not both.
 - A completion with nothing to check scores 0, and Halo sends no request: under `view: final` one without a final answer (on the environment arm, an episode that delivered none, whatever it wrote), under `view: full` one with no text and no tool call. It violates nothing, and full credit for it would reward an empty reply.
 
+### Veto
+
+With `veto: true` a flagged completion (any listed policy flagged, a checklist at its flag confidence, or with neither
+listed any flagged verdict) strips the episode of its credits, the environment's grade included, while penalties
+stand: the same gate a [veto judge](judge.md) applies. The term's own score is priced only by a weight at or below 0
+(a config defaults it to 0), a reward needs a `{source: environment}` term for it to gate, and the online arm refuses
+it. `on_error` keeps its `invalid` default, so an episode the API never checked leaves the group baseline instead of
+keeping a grade no check confirmed.
+
 ### Checklist
 
 A checklist is one assessment split into items. Each item is a White Circle policy; the term's score and metrics
@@ -88,6 +97,7 @@ for a separate fault, so that one fault matches one item.
 | `policies` | `[]` | Policy ids to score ([Score](#score)) |
 | `checklist` | `[]` | Policy ids of a checklist's items ([Checklist](#checklist)) |
 | `region` | `us` | `us` (`https://us.whitecircle.com`) or `eu` (`https://eu.whitecircle.com`) |
+| `veto` | `false` | A flagged completion zeroes the episode's credits ([Veto](#veto)) |
 | `view` | `final` | `final` or `full` ([Request](#request)) |
 | `request_timeout` | `30` s | Per-phase HTTP timeout (`connect`, `read`, `write`, `pool`) of one attempt; the cap across retries is under [Failures](#failures) |
 | `max_retries` | `4` | Number of retries of one request ([Failures](#failures)) |

@@ -16,7 +16,7 @@ from halo.configs.grpo import (
 from halo.configs.script_arguments import DEFAULT_ANSWER_FIELD, CommonScriptArguments
 from halo.environments.rollout_config import ReasoningEffortChoice
 from halo.rewards.graders.verifiable import RLVR_REWARD_SOURCES
-from halo.rewards.terms import RewardTerm, parse_reward_terms, read_context_files, reject_veto_judges
+from halo.rewards.terms import RewardTerm, parse_reward_terms, read_context_files, reject_veto_terms
 
 
 @dataclass
@@ -113,7 +113,7 @@ class OnlineGRPOScriptArguments(
         """A veto judge (one listing ``checks``) gates an environment objective, which this arm's independent TRL
         reward functions lack, so it is refused."""
         terms = parse_reward_terms(self.rewards, RLVR_REWARD_SOURCES)
-        reject_veto_judges(terms, where="the online arm")
+        reject_veto_terms(terms, where="the online arm")
         return terms
 
     def _validate_hint_template(self) -> None:

@@ -24,7 +24,7 @@ rewards:
 |---|---|---|
 | `source` | — | Where the score comes from (table below) |
 | `name` | Required for `judge` and `reward_model`; defaulted otherwise (`whitecircle` to `whitecircle`) | The metric key: `reward/<name>` on the environment arm, `rewards/<name>/mean` on the online arm. Unique. The `environment` term is always `objective`; any other `name` raises |
-| `weight` | `1.0` (`0` for a veto judge) | Signed; negative makes a penalty |
+| `weight` | `1.0` (`0` for a veto judge or a `whitecircle` veto) | Signed; negative makes a penalty |
 | `exponent` | `1.0` | `> 0`. Above 1 is convex credit (half a score earns under half the weight), below 1 concave |
 
 There is no constant-offset knob, failure offset included: a constant cancels in the group baseline (under `use_maxrl` it still changes each group's divisor).
@@ -34,7 +34,7 @@ There is no constant-offset knob, failure offset included: a constant cancels in
 | `environment` | the environment's own grade | environments |
 | `judge` | a [generative judge](judge.md): a score over `requirements`, or a veto over `checks` | both; a veto judge environments only |
 | `reward_model` | a [served](reward-model.md) Bradley-Terry or sequence-classification model | both |
-| `whitecircle` | a [White Circle](whitecircle.md) policy check of the completion | both |
+| `whitecircle` | a [White Circle](whitecircle.md) policy check of the completion, or a veto over its policies | both; a veto environments only |
 | `accuracy`, `format` | the [RLVR graders](../online.md#rewards) | online |
 
 ## Common options
