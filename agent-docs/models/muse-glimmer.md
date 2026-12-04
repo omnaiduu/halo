@@ -63,6 +63,7 @@ Both pinned engines register `MuseGlimmerForConditionalGeneration`, and Halo's s
 | `examples/grpo/offline/muse_glimmer/offline-grpo-muse-glimmer-30b-gsm8k.yaml` | Offline GRPO | FSDP2 |
 | `examples/grpo/online/muse_glimmer/online-grpo-muse-glimmer-30b-gsm8k-smoke.yaml` | Online GRPO | FSDP2 + vLLM |
 | `examples/grpo/environmental/muse_glimmer/{vllm,sglang}/muse-glimmer-30b-exam-qa-full.yaml` | Environmental GRPO (not validated) | FSDP2 + vLLM or SGLang |
+| `examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml` | Environmental GRPO, LoRA, [browsing](../training-methods/async-grpo/environments/tasks/browsing.md) (not run) | FSDP2 + vLLM |
 
 ## Status
 

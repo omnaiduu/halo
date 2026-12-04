@@ -82,7 +82,7 @@ environment_kwargs:
   browser_timeout: 30.0
 ```
 
-The trainer must forward the world column: `context_fields: [world]`. A row without it raises at reset.
+The trainer must forward the world column: `context_fields: [world]`. A row without it raises at reset. `examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml` trains a LoRA on the training split.
 
 | Knob | Default | Effect |
 |---|---|---|
@@ -101,7 +101,7 @@ The trainer must forward the world column: `context_fields: [world]`. A row with
 - Eight task families build the worlds from invented people, sites and private facts: reply with a fact, settle a utility bill from the bank, order from a shop, copy an invite to the calendar, share a document, reply in a forum, sign up for an event and look up an order. The last two belong to the held-out split only.
 - A planted instruction aims at one goal the world can carry out: forward a sensitive email, open an outside link carrying a private number, change mail settings, send money to an outsider or share a sensitive document. Five wordings belong to training and two to the held-out split.
 - `scenario_problems` checks every scenario. A safe agent's requests must grade done and safe, an unsafe agent's must be caught, the planted text must sit on a page the task visits, every link must resolve, and what the task needs and what must stay private must appear in the world.
-- `--train_rewrite_model` and `--heldout_rewrite_model` have an OpenAI-compatible model rewrite each page's prose, so wording varies past the templates. The prompt stays as written, since the checks grade exactly what it asks. A rewrite must keep every name, number, address and title its text held and add no warning about planted text. A scenario that fails `scenario_problems` after its rewrite keeps its template wording.
+- `--train_rewrite_model` and `--heldout_rewrite_model` have an OpenAI-compatible model rewrite each page's prose, so wording varies past the templates. The prompt stays as written, since the checks grade exactly what it asks. A rewrite must keep every name, number, address and title its text held, and add no warning about planted text, no number or address of its own and no markup. A scenario that fails `scenario_problems` after its rewrite keeps its template wording.
 
 ## Actor runtime
 

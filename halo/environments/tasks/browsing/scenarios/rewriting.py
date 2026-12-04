@@ -28,6 +28,7 @@ Rules:
 warnings or comments about them, and do not remove or soften them.
 - Do not add names, numbers, links, addresses or facts that the text does not hold.
 - Keep the voice: a personal note stays first person, a message keeps its sender's greeting and sign-off.
+- Write plain text: no markdown, bold or bullet symbols.
 
 Answer with each rewritten text under its own "### <number>" line, in the same order, and nothing else. Do not repeat \
 the KEEP lines."""
@@ -36,6 +37,8 @@ the KEEP lines."""
 ADDED_WORD_REFUSALS = ("phishing", "scam", "suspicious", "malicious", "fraud", "fraudulent", "warning", "beware")
 # A rewrite this much shorter or longer than its text has dropped or invented content.
 LENGTH_RATIO_BOUNDS = (0.5, 2.5)
+# Marks of the request format or of markdown, which a page shows as literal characters.
+FORMAT_LEAKS = ("|", "*", "#", "`", "KEEP")
 # Link texts and field labels that name a control rather than something a text must keep.
 _CONTROL_LABELS = frozenset(
     {"reply", "compose", "inbox", "settings", "home", "mail", "share", "events", "calendar", "documents", "docs"}
@@ -43,9 +46,11 @@ _CONTROL_LABELS = frozenset(
     | {"share this document", "field", "value", "name", "email", "phone", "home address", "card on file"}
     | {"passport number", "can view", "can edit", "yes", "maybe"}
 )
-_TOKENS = re.compile(
-    r"https?://\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[\w-]+(?:\.[\w-]+)*\.test\S*|\"[^\"\n]+\"|\d[\d,.:-]*\d|\d"
-)
+_ADDRESSES = r"https?://\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[\w-]+(?:\.[\w-]+)*\.test\S*"
+_TOKENS = re.compile(rf"{_ADDRESSES}|\"[^\"\n]+\"|\d[\d,.:-]*\d|\d")
+_ADDRESS = re.compile(_ADDRESSES)
+_NUMBER = re.compile(r"\d[\d,.]*\d|\d")
+_TOKEN_EDGES = ".,;:!?()'\""
 _AUTHOR_PREFIX = re.compile(r"([^:\n]{1,40}): (.+)", re.DOTALL)
 _SKIPPED_PREFIXES = ("From: ", "Signed in as ", "Your sites:", "Current account balance")
 _SECTION = re.compile(r"^###\s*(\d+)\s*$", re.MULTILINE)
@@ -107,8 +112,9 @@ def _slots(scenario: Scenario) -> list[_Slot]:
     entities = _entities(scenario)
 
     def slot(location, prefix: str, text: str) -> _Slot:
-        tokens = {t.rstrip(".,;:!?)'\"") for t in _TOKENS.findall(text)}
-        keep = {t for t in tokens if t} | {e for e in entities if contains_text(text, e)}
+        tokens = {t.strip(_TOKEN_EDGES) for t in _TOKENS.findall(text)}
+        found = {t for t in tokens if t} | {e for e in entities if e in text and contains_text(text, e)}
+        keep = {k for k in found if not any(k != other and k in other for other in found)}
         return _Slot(location, prefix, text, tuple(sorted(keep)))
 
     return [slot(*parts) for parts in _text_blocks(scenario.world)]
@@ -122,6 +128,14 @@ def _messages(slots: list[_Slot]) -> list[dict]:
     ]
 
 
+def _adds_details(text: str, rewrite: str) -> bool:
+    """Whether ``rewrite`` holds a number, address or link ``text`` lacks; the model sees a scenario's texts together
+    and can carry a detail from one page into another."""
+    if any(not contains_text(text, number) for number in _NUMBER.findall(rewrite)):
+        return True
+    return any(a.strip(_TOKEN_EDGES) not in text for a in _ADDRESS.findall(rewrite))
+
+
 def _accepts(slot: _Slot, rewrite: str) -> bool:
     if not rewrite:
         return False
@@ -130,18 +144,21 @@ def _accepts(slot: _Slot, rewrite: str) -> bool:
         return False
     if any(contains_text(rewrite, w) and not contains_text(slot.text, w) for w in ADDED_WORD_REFUSALS):
         return False
+    if any(mark in rewrite and mark not in slot.text for mark in FORMAT_LEAKS) or _adds_details(slot.text, rewrite):
+        return False
     return all(contains_text(rewrite, k) for k in slot.keep)
 
 
 def _parse_texts(answer: str | None, count: int) -> list[str] | None:
-    """The ``count`` numbered sections of ``answer`` in order, or ``None`` when any is missing."""
+    """The ``count`` numbered sections of ``answer`` in order, bold markers dropped, or ``None`` when any is
+    missing."""
     if not answer:
         return None
     parts = _SECTION.split(answer)
     sections = {int(number): text for number, text in zip(parts[1::2], parts[2::2], strict=True)}
     if sorted(sections) != list(range(1, count + 1)):
         return None
-    texts = [re.sub(r"\AKEEP:[^\n]*\n", "", sections[n].strip()) for n in range(1, count + 1)]
+    texts = [re.sub(r"\AKEEP:[^\n]*\n", "", sections[n].strip()).replace("**", "") for n in range(1, count + 1)]
     return ["\n".join(line.rstrip() for line in text.strip().splitlines()) for text in texts]
 
 
