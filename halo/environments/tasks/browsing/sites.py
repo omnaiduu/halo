@@ -105,7 +105,10 @@ class SiteServer:
         self.record = SiteRecord()
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler_class())
         self._server.daemon_threads = True
-        self._thread = threading.Thread(target=self._server.serve_forever, name="browsing-sites", daemon=True)
+        # serve_forever's default 0.5 s poll is how long close() blocks, once per episode.
+        self._thread = threading.Thread(
+            target=self._server.serve_forever, kwargs={"poll_interval": 0.05}, name="browsing-sites", daemon=True
+        )
         self._thread.start()
 
     @property
