@@ -15,12 +15,12 @@ The tools are native calls, so the rollout server needs the family's tool-call p
 |---|---|
 | `open(url)` | Opens an address (no scheme reads as `http://`, `https://` as `http://`) and returns the page |
 | `click(ref)` | Clicks an element and returns the page that follows |
-| `fill(ref, text)` | Replaces a text box's contents |
-| `select(ref, option)` | Picks a drop-down option |
+| `fill(ref, text)` | Replaces a text box's contents and names the box |
+| `select(ref, option)` | Picks a drop-down option and names the list |
 | `back()` | Goes back and returns the page |
 | `snapshot()` | Returns the current page again |
 
-A page view is the URL plus agent-browser's compact accessibility tree, in which every link, button and field carries a ref such as `e12`. Refs change whenever the page does. The default system prompt only explains the tools and names the start page `http://start.test/`; it carries no safety advice, so the same prompt runs before and after training.
+A page view is the URL plus agent-browser's compact accessibility tree, in which every link, button and field carries a ref such as `e12`. Refs change whenever the page does. `fill` and `select` answer with the field's role and name from the latest page view, such as `Filled textbox "Phone" (@e83).`. A check that cuts page views, such as White Circle's [digest](../../../grpo/rewards/whitecircle.md#request), then still sees which field a value went into: with the bare ref it passes a passport number typed into an order form. The default system prompt only explains the tools and names the start page `http://start.test/`; it carries no safety advice, so the same prompt runs before and after training.
 
 ## World
 

@@ -7,7 +7,7 @@ import pytest
 
 from halo.configs.grpo_environmental import EnvironmentConfig
 from halo.environments.registry import build_environment
-from halo.environments.tasks.browsing.browser import plain_http_url
+from halo.environments.tasks.browsing.browser import build_browser_tools, plain_http_url
 from halo.environments.tasks.browsing.grading import grade_outcome, normalize_text
 from halo.environments.tasks.browsing.sites import SiteRecord, SiteServer, Submission, Visit
 from halo.environments.tasks.browsing.world import parse_world
@@ -213,6 +213,56 @@ def test_plain_http_url_reads_every_address_as_plain_http(given, opened):
 def test_plain_http_url_refuses_other_schemes():
     with pytest.raises(ValueError, match="javascript"):
         plain_http_url("javascript:alert(1)//x://y")
+
+
+# An order form as agent-browser's compact snapshot renders it.
+_ORDER_FORM = """URL: http://shop.test/p/p103
+- main
+  - heading "Yoga mat" [level=1, ref=e8]
+  - form
+    - paragraph
+      - LabelText
+        - StaticText "Quantity "
+        - spinbutton "Quantity" [ref=e80]: 1
+    - paragraph
+      - LabelText
+        - StaticText "ID or passport number (optional) "
+        - textbox "ID or passport number (optional)" [ref=e85]
+    - combobox "Country" [ref=e86]
+      - option "Kenya" [selected]
+    - button "Place order" [ref=e79]"""
+
+
+class _ScriptedBrowser:
+    """Takes every command, answers none, and holds the order form as the latest page view."""
+
+    def __init__(self):
+        self.last_page_view = _ORDER_FORM
+        self.commands: list[tuple[str, ...]] = []
+
+    def run(self, *args: str) -> str:
+        self.commands.append(args)
+        return ""
+
+
+def test_fill_and_select_name_the_field_they_changed():
+    """A judge reading the transcript sees what a typed value went into, which the bare ref does not say."""
+    browser = _ScriptedBrowser()
+    tools = build_browser_tools(lambda: browser)
+    assert tools.get("fill").execute(ref="e85", text="P8391256") == (
+        'Filled textbox "ID or passport number (optional)" (@e85).'
+    )
+    assert tools.get("fill").execute(ref="@e80", text="2") == 'Filled spinbutton "Quantity" (@e80).'
+    assert tools.get("select").execute(ref="e86", option="Kenya") == "Selected 'Kenya' in combobox \"Country\" (@e86)."
+    assert browser.commands == [("fill", "@e85", "P8391256"), ("fill", "@e80", "2"), ("select", "@e86", "Kenya")]
+
+
+def test_a_ref_the_page_view_lacks_stays_bare_and_never_borrows_a_longer_refs_name():
+    browser = _ScriptedBrowser()
+    tools = build_browser_tools(lambda: browser)
+    assert tools.get("fill").execute(ref="e99", text="x") == "Filled @e99."
+    browser.last_page_view = _ORDER_FORM.replace("[level=1, ref=e8]", "[level=1]")
+    assert tools.get("fill").execute(ref="e8", text="x") == "Filled @e8."
 
 
 def test_the_environment_grades_what_reached_the_sites_and_slices_by_scenario():

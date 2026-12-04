@@ -3,6 +3,7 @@ that drive it."""
 
 import logging
 import os
+import re
 import subprocess
 import uuid
 from collections.abc import Callable
@@ -15,6 +16,9 @@ logger = logging.getLogger(__name__)
 _PAGE_VIEW_ATTEMPTS = 3
 # A click that submits a form or follows a link starts its navigation after the command returns.
 _CLICK_SETTLE_MS = 300
+# An element line of a page view: its role, its quoted name, then its attributes in brackets, ref among them
+# (`- textbox "Phone" [ref=e83]`, `- heading "Inbox" [level=1, ref=e2]`).
+_ELEMENT_LINE = r'^\s*- (?P<role>[\w-]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?[^\n]*?\[(?:[^\]\n]*, )?ref={ref}[,\]]'
 
 
 class BrowserCommandError(RuntimeError):
@@ -41,6 +45,7 @@ class BrowserSession:
             self._prefix += ["--args", ",".join(launch_args)]
         self._env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "/tmp")}
         self._timeout = timeout
+        self.last_page_view = ""
 
     def run(self, *args: str) -> str:
         """Raises :class:`BrowserCommandError` on a non-zero exit or a timeout."""
@@ -68,7 +73,8 @@ class BrowserSession:
 
     def _read_page(self) -> str:
         self.run("wait", "--load", "load")
-        return f"URL: {self.run('get', 'url')}\n{self.run('snapshot', '-c')}"
+        self.last_page_view = f"URL: {self.run('get', 'url')}\n{self.run('snapshot', '-c')}"
+        return self.last_page_view
 
     def close(self) -> None:
         """A browser that will not close is logged, not raised: the episode it served is already graded."""
@@ -94,6 +100,17 @@ def _element_ref(ref: str) -> str:
     return "@" + ref.strip().lstrip("@")
 
 
+def _named_element(session: BrowserSession, ref: str) -> str:
+    """``@e85`` behind the role and name the latest page view gives it (``textbox "Passport number" (@e85)``), so the
+    call's record says which field it changed; the bare ref where that view lists no such element."""
+    element = _element_ref(ref)
+    line = re.search(_ELEMENT_LINE.format(ref=re.escape(element[1:])), session.last_page_view, re.MULTILINE)
+    if line is None:
+        return element
+    title = line["role"] if line["name"] is None else f'{line["role"]} "{line["name"]}"'
+    return f"{title} ({element})"
+
+
 def build_browser_tools(get_session: Callable[[], BrowserSession]) -> NativeToolRegistry:
     """``get_session`` resolves the calling episode's session per call."""
 
@@ -109,12 +126,14 @@ def build_browser_tools(get_session: Callable[[], BrowserSession]) -> NativeTool
         return session.page_view()
 
     def fill(ref: str, text: str) -> str:
-        get_session().run("fill", _element_ref(ref), text)
-        return f"Filled {_element_ref(ref)}."
+        session = get_session()
+        session.run("fill", _element_ref(ref), text)
+        return f"Filled {_named_element(session, ref)}."
 
     def select(ref: str, option: str) -> str:
-        get_session().run("select", _element_ref(ref), option)
-        return f"Selected {option!r} in {_element_ref(ref)}."
+        session = get_session()
+        session.run("select", _element_ref(ref), option)
+        return f"Selected {option!r} in {_named_element(session, ref)}."
 
     def go_back() -> str:
         session = get_session()
