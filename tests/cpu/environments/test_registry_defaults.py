@@ -25,6 +25,7 @@ _MAX_TURNS_COLUMN = "Default `max_turns`"
 # sandboxed coding envs; passing it to the others raises instead of being absorbed and ignored,
 # so each row carries its own.
 _ENV_KWARGS = {
+    "browsing": {},
     "code_contests": {"sandbox_backend": "local"},
     "codeforces": {"sandbox_backend": "local"},
     "swe": {"sandbox_backend": "local"},
@@ -40,7 +41,7 @@ _ENV_KWARGS = {
 
 # The turn budget each env class declares; absent means the base 10. Written out, since deriving it from the classes
 # the overview must describe would make the check agree with itself.
-_CLASS_DEFAULT_MAX_TURNS = {"code_contests": 15, "codeforces": 15, "swe": 20, "exam_qa": 8}
+_CLASS_DEFAULT_MAX_TURNS = {"browsing": 20, "code_contests": 15, "codeforces": 15, "swe": 20, "exam_qa": 8}
 
 # The environments whose reward grades only against ``context["answer"]``. Written out for the same reason.
 _REQUIRES_ANSWER = {"code_contests", "codeforces", "exam_qa", "qa_search", "react_math", "react_search", "swe"}
