@@ -75,7 +75,9 @@ for a separate fault, so that one fault matches one item.
 - `single_event: true` (with `view: full` only) sends the completion as one assistant message instead: every turn
   rendered whole, each call with all its arguments and each tool output, without reasoning. A check then costs the
   prompt's events plus one, not one per message and call, which matters under a per-second event limit
-  ([Failures](#failures)). The verdict reads that one message.
+  ([Failures](#failures)). The verdict reads that one message. A completion past the API's 256 KiB per event (counted
+  as a JSON string, quotes and escapes included) goes as consecutive such messages, cut at blank lines, each checked
+  after the ones before it, and a flag on any of them counts.
 - A conversation of more than 50 events (the API limit per request) is sent in consecutive requests of at most 50
   events under the same session.
 - Requests go through the `whitecircle` SDK (installed in the training images via the `whitecircle` extra;

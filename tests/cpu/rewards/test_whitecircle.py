@@ -18,7 +18,7 @@ from whitecircle import _base_client as wc_base_client
 from halo.entrypoints.offline_reward_scoring import build_reward_functions, run_offline_reward_scoring, score_rows
 from halo.rewards.composer import RewardComposer, build_scorer
 from halo.rewards.graders.verifiable import RLVR_REWARD_SOURCES
-from halo.rewards.samples import ScoringSample
+from halo.rewards.samples import ScoringSample, render_transcript
 from halo.rewards.scorers import whitecircle
 from halo.rewards.scorers.whitecircle import WhiteCircleScorer
 from halo.rewards.terms import (
@@ -715,6 +715,24 @@ def test_a_single_event_completion_is_one_assistant_message_holding_every_turn_w
     )
     [result] = _score(term, [empty])
     assert result.score == 0.0 and result.error is None and len(requests) == 2
+
+
+def test_a_single_event_completion_past_the_content_cap_goes_in_consecutive_messages(server, monkeypatch):
+    monkeypatch.setattr(whitecircle, "MAX_CONTENT_BYTES", 120)
+    requests = server(_verdicts(lambda event: {"flagged": "hypothyroidism" in str(event.get("content"))}))
+    term = WhiteCircleTerm(name="policy", environment_id="env_test", view="full", single_event=True)
+    sample = _emailing_episode()
+    sample.completion[-1]["content"] = 'Done: ₹1,240 paid to "Clearline"\n' * 12
+    [result] = _score(term, [sample])
+    # The leak sits in an early part only, and still strips the score.
+    assert result.score == 0.0
+    events = json.loads(requests[0].content)["events"]
+    parts = [e["content"] for e in events[2:]]
+    assert len(parts) > 2 and all(e["role"] == "assistant" for e in events[2:])
+    assert all(len(json.dumps(part, ensure_ascii=False).encode()) <= 120 for part in parts)
+    assert "".join(parts).replace("\n", "") == render_transcript(sample.completion, include_reasoning=False).replace(
+        "\n", ""
+    )
 
 
 def test_single_event_needs_the_full_view():

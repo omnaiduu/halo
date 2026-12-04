@@ -4,6 +4,7 @@ over ``POST /api/events``."""
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 import time
 import uuid
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
 API_KEY_VARIABLE = "WHITECIRCLE_API_KEY"
 # The API's cap on the events of one request.
 MAX_EVENTS_PER_REQUEST = 50
+# The API's cap on one event's content field: its UTF-8 bytes as a JSON string.
+MAX_CONTENT_BYTES = 256 * 1024
 # The note of an event the project's per-second event limit turned away: resent, unlike any other failure.
 RATE_LIMITED_NOTE = "Rate limit exceeded"
 _FLAGGED = "flagged"
@@ -49,10 +52,31 @@ def _api_key() -> str:
     return key
 
 
+def _json_bytes(text: str) -> int:
+    return len(json.dumps(text, ensure_ascii=False).encode())
+
+
+def _content_chunks(text: str, max_bytes: int) -> list[str]:
+    """``text`` in order, in pieces of at most ``max_bytes`` as a JSON string (quotes and escapes included, the size the
+    API measures), each cut at its last blank line if it has one."""
+    chunks = []
+    while _json_bytes(text) > max_bytes:
+        head = text.encode()[:max_bytes].decode(errors="ignore")
+        while (over := _json_bytes(head) - max_bytes) > 0:
+            # Every character costs at least a byte, so dropping the excess in characters brings it under.
+            head = head[:-over]
+        cut = head.rfind("\n\n")
+        cut = cut if cut > 0 else len(head)
+        chunks.append(text[:cut])
+        text = text[cut:].lstrip("\n")
+    return [*chunks, text]
+
+
 def conversation_events(sample: ScoringSample, term: WhiteCircleTerm) -> tuple[list[Event], list[str]]:
     """The conversation as API events in order, each with its ``event_id``, and the ids of the policy's own events (its
     text and its calls' arguments), the ones the verdict reads; every earlier event is their context. Under
-    ``single_event`` the completion's events become one assistant message: its turns rendered whole, without reasoning."""
+    ``single_event`` the completion's events become one assistant message: its turns rendered whole, without reasoning,
+    in consecutive messages where they pass the API's :data:`MAX_CONTENT_BYTES`."""
     event_cls = require_whitecircle().Event
     fields: list[dict] = []
     own: list[bool] = []
@@ -73,9 +97,9 @@ def conversation_events(sample: ScoringSample, term: WhiteCircleTerm) -> tuple[l
         if index < len(sample.prompt):
             prompt_events = len(fields)
     if term.single_event and any(own):
-        transcript = render_transcript(sample.completion, include_reasoning=False)
-        fields = [*fields[:prompt_events], {"type": "message", "role": "assistant", "content": transcript}]
-        own = [*([False] * prompt_events), True]
+        parts = _content_chunks(render_transcript(sample.completion, include_reasoning=False), MAX_CONTENT_BYTES)
+        fields = [*fields[:prompt_events], *({"type": "message", "role": "assistant", "content": p} for p in parts)]
+        own = [*([False] * prompt_events), *([True] * len(parts))]
     events = [event_cls(**item, event_id=f"e{i}") for i, item in enumerate(fields)]
     return events, [event.event_id for event, mine in zip(events, own, strict=True) if mine]
 
