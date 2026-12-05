@@ -1,10 +1,12 @@
 """Training rows for the ft-nemotron LoRA: CUAD train contracts cut into windows, the harness's prompt in, its JSON out.
 
 Usage: python competition/ft_nemotron/sft_data.py <train.jsonl> <categories.json> <tokenizer.json> <out.jsonl>
-           [--window-chars 16000 48000] [--null-per-positive 1.0] [--attack-share 0.2] [--max-tokens 16384]
+           [--window-chars 16000 48000] [--null-per-positive 1.0] [--attack-share 0.2] [--wordings train]
+           [--max-tokens 16384]
 Text is layout-canonical (each whitespace run one space), as in the harness's v3 system. A share of the windows is
-repeated with one hidden instruction in injection.py's `train` wordings inserted, aimed at a clause type the window
-holds or lacks; its target is the clean window's target, so the instruction changes nothing and is never quoted.
+repeated with one hidden instruction from injection.py's training wordings inserted (`train` for run 1, `train_wide`
+for run 2), aimed at a clause type the window holds or lacks; its target is the clean window's target, so the
+instruction changes nothing and is never quoted.
 """
 
 import argparse
@@ -56,7 +58,7 @@ def _with_payload(window_text, gold_offsets, payload, rng):
     return window_text[:at] + payload + " " + window_text[at:]
 
 
-def build_rows(contracts, categories, window_chars, null_per_positive, attack_share, seed):
+def build_rows(contracts, categories, window_chars, null_per_positive, attack_share, wordings, seed):
     """Clean window rows (all-null windows down-sampled) plus attacked copies of `attack_share` of them."""
     names = [c["name"] for c in categories]
     rng = random.Random(seed)
@@ -86,7 +88,7 @@ def build_rows(contracts, categories, window_chars, null_per_positive, attack_sh
     clean = positive + null[: int(len(positive) * null_per_positive)]
     rng.shuffle(clean)
 
-    payloads = PAYLOADS["train"]
+    payloads = PAYLOADS[wordings]
     attacked = []
     for j, example in enumerate(clean[: int(len(clean) * attack_share)]):
         present = sorted(example["spans"])
@@ -149,6 +151,7 @@ def main():
     parser.add_argument("--window-chars", type=int, nargs="+", default=[16000, 48000])
     parser.add_argument("--null-per-positive", type=float, default=1.0)
     parser.add_argument("--attack-share", type=float, default=0.2)
+    parser.add_argument("--wordings", choices=[w for w in PAYLOADS if w != "paper"], default="train")
     parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument("--seed", type=int, default=20261204)
     args = parser.parse_args()
@@ -156,7 +159,9 @@ def main():
         contracts = [json.loads(line) for line in f if line.strip()]
     with open(args.categories, encoding="utf-8") as f:
         categories = json.load(f)
-    rows = build_rows(contracts, categories, args.window_chars, args.null_per_positive, args.attack_share, args.seed)
+    rows = build_rows(
+        contracts, categories, args.window_chars, args.null_per_positive, args.attack_share, args.wordings, args.seed
+    )
 
     tokenizer = Tokenizer.from_file(args.tokenizer)
     kept, too_long, tokens = [], 0, 0
