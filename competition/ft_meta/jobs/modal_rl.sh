@@ -36,7 +36,11 @@ echo "model downloaded after $(elapsed)s" | tee "$OUT/timing.txt"
 read -r -a NCCL_SHARED <<< "$(env | grep '^NCCL_' | tr '\n' ' ') ${NCCL_ENV:-}"
 echo "NCCL settings on both ends: ${NCCL_SHARED[*]}" | tee "$OUT/nccl_env.txt"
 # Otherwise the server gets the vLLM image's environment and nothing of the trainer image's: the trainer's library
-# path would load its torch libraries into the server's torch.
+# path would load its torch libraries into the server's torch. It starts in an empty directory because `python -m`
+# puts the working directory first on sys.path, and the trainer image's /workspace holds the real halo package, whose
+# ncclUniqueId would shadow the /opt/nccl_compat shim and fail weight-transfer init with a ctypes type error.
+mkdir -p /tmp/vllm_cwd
+cd /tmp/vllm_cwd || exit 1
 env -i HOME=/root PATH=/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     HF_HOME=/tmp/hf CUDA_VISIBLE_DEVICES=1 "${NCCL_SHARED[@]}" \
     LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib \
