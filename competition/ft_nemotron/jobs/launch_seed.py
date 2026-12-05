@@ -1,13 +1,16 @@
 """One seed of the training recipe, scored without its 63 GB checkpoint passing through a bucket mount.
 
 Usage: launch_seed.py <name> <config> [--pre <label>=<model>[@file,...]] [--pre-eval <model>] [--after <file,...>]
-           [--save] [--key=value ...]
+           [--save {adapter,full}] [--key=value ...]
 <config> is the training config's path in the shared bucket, e.g. config/sft.yaml; any other --key=value overrides the
 config. A training job (2x H200) and a scoring job (1x H200) start together in one network group. While the model
 trains, the scoring job answers the pre-work requests (--pre, as launch_eval.py takes them) and runs eval.sh on each
 --pre-eval model; then it fetches the checkpoint from the training job over the group, answers the --after request files
 (default: launch_eval.FILES) with it and saves all replies as one archive (persist_archive) in its own bucket. With
---save the training job also writes the checkpoint to its own bucket one file per mount (watch it with watch_save.py).
+--save the training job also uploads the checkpoint to model/ in its own bucket while it serves it (push_and_wait): all
+of it (full), or without the 63 GB of merged weights (adapter: resume_adapter/ and the small files, which
+merge_peft_adapters.py folds back into the base). Run xet_save.py <training job id> <bucket> model alongside, which feeds
+the upload its write tokens.
 """
 
 import argparse
@@ -15,25 +18,28 @@ import argparse
 from hub import CODE, SHARED, TRAIN_IMAGE, VLLM_IMAGE, create_bucket, run_bucket, sync_code
 from huggingface_hub import Volume, run_job
 from launch_eval import FILES, FREE_GPU, requests_for, scoring_steps, serve_step
-from persist import persist_archive, save_through_mounts, save_wait
+from persist import persist_archive, push_and_wait
 
 PORT = 8000
 SERVE_MINUTES = 45  # how long the training job serves its checkpoint before giving up on the scoring job
-SAVE_MOUNTS = 16  # one per checkpoint file over 100 MiB (13 shards and the adapter), plus one for the small files
 SAVE_WAIT_MINUTES = 25
 
 
 def train_command(name, config, overrides, save):
     local = f"/tmp/{name}"
-    start_save = save_through_mounts("$ckpt", name, SAVE_MOUNTS, "-C /tmp train.log") if save else ""
-    finish_save = f"{save_wait(name, SAVE_MOUNTS, SAVE_WAIT_MINUTES)}; " if save else ""
+    serve = f"python {CODE}/jobs/serve_files.py $ckpt {PORT} {SERVE_MINUTES}"
+    if save:  # a hard-linked copy, so the upload sees neither serve_files' manifest nor a pruned checkpoint
+        prune = (
+            " && rm /tmp/save/model-*.safetensors /tmp/save/model.safetensors.index.json" if save == "adapter" else ""
+        )
+        upload = push_and_wait("/tmp/save", "/xet", "model", SAVE_WAIT_MINUTES)
+        serve = f"rm -rf /tmp/save && cp -al $ckpt /tmp/save{prune}; ({serve}) & serving=$!; {upload}; wait $serving"
     return (
         "cd /workspace && nvidia-smi --query-gpu=name,memory.total --format=csv && "
         f"torchrun --nproc_per_node=2 scripts/training/sft.py /outputs/{config} --output_dir={local} "
         f"{overrides} 2>&1 | tee /tmp/train.log; status=${{PIPESTATUS[0]}}; "
         f"ckpt=$(ls -d {local}/checkpoint-* 2>/dev/null | sort -t- -k2 -n | tail -1); du -sh $ckpt || true; "
-        f'if [ $status -eq 0 ] && [ -n "$ckpt" ]; then {start_save}echo SERVING $ckpt; '
-        f"python {CODE}/jobs/serve_files.py $ckpt {PORT} {SERVE_MINUTES}; {finish_save}"
+        f'if [ $status -eq 0 ] && [ -n "$ckpt" ]; then echo SERVING $ckpt; {serve}; '
         f"else mkdir -p /tmp/failed && echo $status > /tmp/failed/FAILED && "
         f"python {CODE}/jobs/serve_files.py /tmp/failed {PORT} 10; fi; exit $status"
     )
@@ -70,7 +76,7 @@ if __name__ == "__main__":
     parser.add_argument("--pre", action="append", default=[], help="<label>=<model>[@file,...]")
     parser.add_argument("--pre-eval", action="append", default=[], help="a model to run eval.sh on before the handoff")
     parser.add_argument("--after", default=",".join(FILES), help="request files to answer with the trained model")
-    parser.add_argument("--save", action="store_true")
+    parser.add_argument("--save", choices=("adapter", "full"))
     args, rest = parser.parse_known_args()
     overrides = " ".join(rest)  # e.g. --seed=2
     group = f"ftn-{args.name}"
@@ -82,7 +88,7 @@ if __name__ == "__main__":
     score = score_command(args.name, [p.split("=", 1) for p in args.pre], args.pre_eval, args.after, mounts)
     train_volumes = [Volume(type="bucket", source=SHARED, mount_path="/outputs", read_only=True)]
     if args.save:
-        train_volumes += [Volume(type="bucket", source=train_bucket, mount_path=f"/m{i}") for i in range(SAVE_MOUNTS)]
+        train_volumes.append(Volume(type="bucket", source=train_bucket, mount_path="/xet", read_only=True))
     train = run_job(
         image=TRAIN_IMAGE,
         command=["bash", "-lc", train_command(args.name, args.config, overrides, args.save)],
