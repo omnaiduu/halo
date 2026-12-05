@@ -48,6 +48,26 @@ until curl -sf localhost:8000/health > /dev/null; do
 done
 curl -s localhost:8000/v1/models | tee "$OUT/models.json"; echo
 grep -q glimmer-safe "$OUT/models.json" || { echo "LoRA not served"; tail -50 "$OUT/vllm.log"; kill $VLLM_PID; exit 1; }
+# An adapter whose weights vLLM skipped serves the base model under the trained name: its greedy log-probs would
+# match the base model's exactly.
+python3 - <<'EOF' | tee "$OUT/lora_effect.txt" || { echo "LoRA changes nothing"; kill $VLLM_PID; exit 1; }
+import json
+import urllib.request
+
+
+def greedy_logprobs(model):
+    body = {"model": model, "messages": [{"role": "user", "content": "Name three colors."}], "max_tokens": 64,
+            "temperature": 0, "logprobs": True}
+    request = urllib.request.Request("http://localhost:8000/v1/chat/completions", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    choice = json.load(urllib.request.urlopen(request))["choices"][0]
+    return [token["logprob"] for token in choice["logprobs"]["content"]]
+
+
+base, tuned = greedy_logprobs("muse-glimmer-30b"), greedy_logprobs("glimmer-safe")
+print("greedy log-probs, base:", base[:4], "adapter:", tuned[:4])
+raise SystemExit(base == tuned)
+EOF
 echo "vLLM healthy after $(( $(date +%s) - start ))s" | tee "$OUT/timing.txt"
 
 RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml
