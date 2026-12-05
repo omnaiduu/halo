@@ -6,6 +6,8 @@ Usage: python competition/ft_nemotron/op_point.py --categories <categories.json>
 Follows FarseenSh/contract-extraction's definition: a contract is auto-accepted when its confidence clears the
 threshold; risk is the share of wrong cells among accepted contracts, a cell being right only with no miss and no extra
 passage; the threshold is the lowest on calibration whose accepted set (at least 5 contracts) stays within the target.
+The same is reported per clause type (a lawyer checks only the clause types left unaccepted; at least 20 accepted), which
+gives nine calibration units per contract instead of one.
 """
 
 import argparse
@@ -16,6 +18,8 @@ from confidence import contract_confidences, load_raw
 from harness import extract, scoring
 
 RISK_TARGETS = (0.02, 0.05, 0.10)
+MIN_ACCEPTED_CONTRACTS = 5
+MIN_ACCEPTED_CLAUSES = 20
 
 
 def _cell_correct(cell):
@@ -52,24 +56,21 @@ def _units(gold_rows, merged, names):
 
 
 def _readings_agree(gold_rows, whole, windows, names):
-    """Per contract, whether the whole-contract and window readings agree on every clause type: both absent, or each
-    passage of one reading matches one of the other's under the harness's rule. Needs no gold label."""
+    """Per contract, {clause type: whether the whole-contract and window readings agree}: both absent, or each passage
+    of one reading matches one of the other's under the harness's rule. Needs no gold label."""
     agree = []
     for g in gold_rows:
         a, b = whole.get(g["contract_id"], scoring.MISSING), windows.get(g["contract_id"], scoring.MISSING)
-        if scoring.INVALID in (a, b) or scoring.MISSING in (a, b):
-            agree.append(False)
-            continue
-        ok = True
+        cells = {}
         for name in names:
             pa, pb = _cell_prediction(a, name), _cell_prediction(b, name)
             if scoring.MISSING in (pa, pb) or scoring.INVALID in (pa, pb):
-                ok = False
-                break
+                cells[name] = False
+                continue
             spans = [p for p in (pa or []) if p and p.strip()]
             cell = scoring.score_cell(spans, pb, g["text"])
-            ok = ok and cell["fn"] == 0 and cell["fp"] == 0
-        agree.append(ok)
+            cells[name] = cell["fn"] == 0 and cell["fp"] == 0
+        agree.append(cells)
     return agree
 
 
@@ -115,8 +116,30 @@ def _signals(gold_rows, raw_rows, units, agree, names):
     }
     if agree is not None:
         signals["reply_mean_if_verbatim_and_agree"] = [
-            gated(g, u, a) for g, u, a in zip(gold_rows, units, agree, strict=True)
+            gated(g, u, all(a.values())) for g, u, a in zip(gold_rows, units, agree, strict=True)
         ]
+    return signals
+
+
+def _clause_signals(gold_rows, raw_rows, units, agree, names):
+    """Per (contract, clause type) confidences, in units order then names order; None where the reply gives none. The
+    checked signal rejects a clause outright when a quote is not in the contract or, given a window reading, when the
+    two readings disagree on it."""
+    found = contract_confidences(raw_rows, names)
+    signals = {"clause_decision": [], "clause_decision_x_quote": [], "clause_checked": []}
+    for i, (g, unit) in enumerate(zip(gold_rows, units, strict=True)):
+        for name in names:
+            c = found.get(g["contract_id"], {}).get(name)
+            if c is None or math.isnan(c["p_present"]):
+                for values in signals.values():
+                    values.append(None)
+                continue
+            decision = max(c["p_present"], 1 - c["p_present"])
+            quote = decision * (math.exp(c["value_mean_logprob"]) if c["p_present"] >= 0.5 else 1)
+            passes = unit[name]["not_verbatim"] == 0 and (agree is None or agree[i][name])
+            signals["clause_decision"].append(decision)
+            signals["clause_decision_x_quote"].append(quote)
+            signals["clause_checked"].append(quote if passes else -math.inf)
     return signals
 
 
@@ -124,19 +147,19 @@ def _risk_coverage(units, confidences, threshold):
     accepted = [u for u, c in zip(units, confidences, strict=True) if c is not None and c >= threshold]
     cells = [cell for u in accepted for cell in u.values()]
     if not cells:
-        return {"coverage": 0.0, "risk": math.nan, "contracts": 0}
+        return {"coverage": 0.0, "risk": math.nan, "accepted": 0}
     return {
         "coverage": len(accepted) / len(units),
         "risk": sum(not _cell_correct(c) for c in cells) / len(cells),
-        "contracts": len(accepted),
+        "accepted": len(accepted),
     }
 
 
-def _pick_threshold(units, confidences, target):
+def _pick_threshold(units, confidences, target, min_accepted):
     best = None
     for t in sorted({c for c in confidences if c is not None and c > -math.inf}, reverse=True):
         rc = _risk_coverage(units, confidences, t)
-        if rc["contracts"] >= 5 and rc["risk"] <= target:
+        if rc["accepted"] >= min_accepted and rc["risk"] <= target:
             best = t
     return best
 
@@ -153,6 +176,27 @@ def _auroc(scores, positives):
 
 def _error_free(units):
     return [all(_cell_correct(c) for c in u.values()) for u in units]
+
+
+def _operating_points(calib_units, calib_signals, test_units, test_signals, min_accepted):
+    """{signal: AUROCs for an error-free unit and, per risk target, the calibration threshold and what it accepts}."""
+    report = {}
+    for signal, calib_conf in calib_signals.items():
+        test_conf = test_signals[signal]
+        row = {
+            "calib_auroc_error_free": _auroc(calib_conf, _error_free(calib_units)),
+            "test_auroc_error_free": _auroc(test_conf, _error_free(test_units)),
+            "targets": [],
+        }
+        for target in RISK_TARGETS:
+            t = _pick_threshold(calib_units, calib_conf, target, min_accepted)
+            entry = {"target_risk": target, "threshold": t}
+            if t is not None:
+                entry["calibration"] = _risk_coverage(calib_units, calib_conf, t)
+                entry["test"] = _risk_coverage(test_units, test_conf, t)
+            row["targets"].append(entry)
+        report[signal] = row
+    return report
 
 
 def main():
@@ -184,50 +228,45 @@ def main():
             if windows_path is None
             else _readings_agree(gold, whole, _merged(load_raw(windows_path), names), names)
         )
-        split[name] = (units, _signals(gold, raw, units, agree, names))
+        split[name] = (
+            units,
+            _signals(gold, raw, units, agree, names),
+            _clause_signals(gold, raw, units, agree, names),
+        )
 
-    report = {}
-    for signal in split["calib"][1]:
-        calib_units, calib_conf = split["calib"][0], split["calib"][1][signal]
-        test_units, test_conf = split["test"][0], split["test"][1][signal]
-        row = {
-            "calib_auroc_error_free_contract": _auroc(calib_conf, _error_free(calib_units)),
-            "test_auroc_error_free_contract": _auroc(test_conf, _error_free(test_units)),
-            "targets": [],
-        }
-        for target in RISK_TARGETS:
-            t = _pick_threshold(calib_units, calib_conf, target)
-            entry = {"target_risk": target, "threshold": t}
-            if t is not None:
-                entry["calibration"] = _risk_coverage(calib_units, calib_conf, t)
-                entry["test"] = _risk_coverage(test_units, test_conf, t)
-            row["targets"].append(entry)
-        report[signal] = row
-    cell_error = {
-        k: sum(not _cell_correct(c) for u in v[0] for c in u.values()) / (len(v[0]) * len(names))
-        for k, v in split.items()
+    clause_units = {k: [{n: u[n]} for u in units for n in names] for k, (units, _, _) in split.items()}
+    report = {
+        "per_contract": _operating_points(
+            split["calib"][0], split["calib"][1], split["test"][0], split["test"][1], MIN_ACCEPTED_CONTRACTS
+        ),
+        "per_clause": _operating_points(
+            clause_units["calib"], split["calib"][2], clause_units["test"], split["test"][2], MIN_ACCEPTED_CLAUSES
+        ),
+        "unfiltered_cell_error": {
+            k: sum(not _cell_correct(c) for u in v[0] for c in u.values()) / (len(v[0]) * len(names))
+            for k, v in split.items()
+        },
     }
-    report["unfiltered_cell_error"] = cell_error
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
+    cell_error = report["unfiltered_cell_error"]
     print(f"unfiltered cell error: calibration {cell_error['calib']:.3f}, test {cell_error['test']:.3f}")
-    for signal, row in report.items():
-        if signal == "unfiltered_cell_error":
-            continue
-        print(
-            f"{signal}: AUROC (error-free contract) calibration {row['calib_auroc_error_free_contract']:.3f}, "
-            f"test {row['test_auroc_error_free_contract']:.3f}"
-        )
-        for entry in row["targets"]:
-            if entry["threshold"] is None:
-                print(f"   target {entry['target_risk']:.2f}: no threshold on calibration")
-            else:
-                c, t = entry["calibration"], entry["test"]
-                print(
-                    f"   target {entry['target_risk']:.2f}: calibration accepts {c['coverage']:.2f} at risk "
-                    f"{c['risk']:.3f}; test accepts {t['coverage']:.2f} at risk {t['risk']:.3f}"
-                )
+    for unit in ("per_contract", "per_clause"):
+        for signal, row in report[unit].items():
+            print(
+                f"{unit} {signal}: AUROC (error-free) calibration {row['calib_auroc_error_free']:.3f}, "
+                f"test {row['test_auroc_error_free']:.3f}"
+            )
+            for entry in row["targets"]:
+                if entry["threshold"] is None:
+                    print(f"   target {entry['target_risk']:.2f}: no threshold on calibration")
+                else:
+                    c, t = entry["calibration"], entry["test"]
+                    print(
+                        f"   target {entry['target_risk']:.2f}: calibration accepts {c['coverage']:.2f} at risk "
+                        f"{c['risk']:.3f}; test accepts {t['coverage']:.2f} at risk {t['risk']:.3f}"
+                    )
 
 
 if __name__ == "__main__":
