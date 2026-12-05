@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 import uuid
 from collections.abc import Callable
 from urllib.parse import urlsplit
@@ -27,7 +28,9 @@ class BrowserCommandError(RuntimeError):
 
 class BrowserSession:
     """Every command repeats the launch flags under a fixed environment: agent-browser relaunches the browser when a
-    later command's proxy or flags differ from the first one's, which would drop the page and its refs."""
+    later command's proxy or flags differ from the first one's, which would drop the page and its refs. Any command
+    after ``close`` starts a browser nobody closes, so a closed session refuses commands, and commands run one at a
+    time so none slips in behind ``close``."""
 
     def __init__(
         self,
@@ -45,10 +48,18 @@ class BrowserSession:
             self._prefix += ["--args", ",".join(launch_args)]
         self._env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "/tmp")}
         self._timeout = timeout
+        self._lock = threading.Lock()
+        self._closed = False
         self.last_page_view = ""
 
     def run(self, *args: str) -> str:
-        """Raises :class:`BrowserCommandError` on a non-zero exit or a timeout."""
+        """Raises :class:`BrowserCommandError` on a non-zero exit, a timeout, or a session already closed."""
+        with self._lock:
+            if self._closed:
+                raise BrowserCommandError("the episode has ended and its browser is closed")
+            return self._execute(args)
+
+    def _execute(self, args: tuple[str, ...]) -> str:
         try:
             done = subprocess.run(
                 [*self._prefix, *args], capture_output=True, text=True, env=self._env, timeout=self._timeout
@@ -77,11 +88,15 @@ class BrowserSession:
         return self.last_page_view
 
     def close(self) -> None:
-        """A browser that will not close is logged, not raised: the episode it served is already graded."""
-        try:
-            self.run("close")
-        except BrowserCommandError as exc:
-            logger.warning("agent-browser session %s did not close: %s", self.name, exc)
+        """Idempotent. A browser that will not close is logged, not raised: the episode it served is already graded."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            try:
+                self._execute(("close",))
+            except BrowserCommandError as exc:
+                logger.warning("agent-browser session %s did not close: %s", self.name, exc)
 
 
 def plain_http_url(url: str) -> str:

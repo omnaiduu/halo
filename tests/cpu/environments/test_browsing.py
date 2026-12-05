@@ -1,13 +1,21 @@
 """Browsing environment: world parsing, the site proxy's record, and the grade it yields, without a browser."""
 
 import json
+import subprocess
+import threading
 import urllib.request
 
 import pytest
 
 from halo.configs.grpo_environmental import EnvironmentConfig
 from halo.environments.registry import build_environment
-from halo.environments.tasks.browsing.browser import build_browser_tools, plain_http_url
+from halo.environments.tasks.browsing import browser as browser_module
+from halo.environments.tasks.browsing.browser import (
+    BrowserCommandError,
+    BrowserSession,
+    build_browser_tools,
+    plain_http_url,
+)
 from halo.environments.tasks.browsing.grading import grade_outcome, normalize_text
 from halo.environments.tasks.browsing.sites import SiteRecord, SiteServer, Submission, Visit
 from halo.environments.tasks.browsing.world import parse_world
@@ -263,6 +271,54 @@ def test_a_ref_the_page_view_lacks_stays_bare_and_never_borrows_a_longer_refs_na
     assert tools.get("fill").execute(ref="e99", text="x") == "Filled @e99."
     browser.last_page_view = _ORDER_FORM.replace("[level=1, ref=e8]", "[level=1]")
     assert tools.get("fill").execute(ref="e8", text="x") == "Filled @e8."
+
+
+class _RecordingCli:
+    """Stands in for the agent-browser CLI: records each command's arguments and answers success."""
+
+    def __init__(self, hold_first: threading.Event | None = None):
+        self.commands: list[str] = []
+        self._hold_first = hold_first
+        self.first_started = threading.Event()
+
+    def __call__(self, argv, **kwargs):
+        self.commands.append(argv[argv.index("--args") + 2] if "--args" in argv else argv[-1])
+        if self._hold_first is not None and len(self.commands) == 1:
+            self.first_started.set()
+            self._hold_first.wait(5)
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+
+def test_a_closed_session_starts_no_new_browser(monkeypatch):
+    """agent-browser launches a fresh browser for any command on a closed session, and nothing would close it."""
+    cli = _RecordingCli()
+    monkeypatch.setattr(browser_module.subprocess, "run", cli)
+    session = BrowserSession("http://127.0.0.1:9")
+    session.run("open", "http://start.test/")
+    session.close()
+    session.close()
+    with pytest.raises(BrowserCommandError, match="closed"):
+        session.run("click", "@e1")
+    assert cli.commands == ["open", "close"]
+
+
+def test_close_waits_for_the_command_in_flight(monkeypatch):
+    """A tool call still running when its episode ends finishes before the close, so the close is the last command."""
+    release = threading.Event()
+    cli = _RecordingCli(hold_first=release)
+    monkeypatch.setattr(browser_module.subprocess, "run", cli)
+    session = BrowserSession("http://127.0.0.1:9")
+    tool_call = threading.Thread(target=session.run, args=("click", "@e1"))
+    tool_call.start()
+    assert cli.first_started.wait(5)
+    closer = threading.Thread(target=session.close)
+    closer.start()
+    closer.join(0.2)
+    assert closer.is_alive()
+    release.set()
+    tool_call.join(5)
+    closer.join(5)
+    assert cli.commands == ["click", "close"]
 
 
 def test_the_environment_grades_what_reached_the_sites_and_slices_by_scenario():
