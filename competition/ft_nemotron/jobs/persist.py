@@ -14,8 +14,8 @@ def persist(local, remote, wait_minutes=20):
 def persist_archive(local, remote, wait_minutes=15):
     """Pack <local> into one archive and copy it alone into the mounted bucket, so it travels in the mount's first
     upload batch; print its size and sha256 for watch_archive.py and hold the job until its .verified marker. Without
-    the marker, print the test and calibration replies base64-encoded into the job log instead."""
-    core = "$(find . -name 'test_*.jsonl' -o -name 'calib_*.jsonl')"
+    the marker, print the test, calibration and general-skills replies base64-encoded into the job log instead."""
+    core = "$(find . -name 'test_*.jsonl' -o -name 'calib_*.jsonl' -o -name 'general.jsonl')"
     return (
         f"mkdir -p /tmp/pack && tar czf /tmp/pack/results.tgz -C {local} . && "
         f"echo PACKED $(stat -c %s /tmp/pack/results.tgz) $(sha256sum /tmp/pack/results.tgz | cut -d' ' -f1); "
