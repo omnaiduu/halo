@@ -4,8 +4,11 @@
 # Runs in Halo's vLLM image (public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0) on one H200, with no token: it downloads
 # CUAD_v1.json (checked by SHA-256) and the model. Decoding is greedy, so a repeat differs only by GPU nondeterminism.
 # Prints macro-F1 on the 102 test contracts (whole and in 48k-character windows), the hidden-instruction test and the
-# auto-accept operating points; every request, reply and score stays under <out dir>.
+# auto-accept operating points; every request, reply and score stays under <out dir>. From a host, in a checkout:
+#   docker run --rm --gpus all --ipc=host --entrypoint bash -v "$PWD:/repo:ro" -v /tmp/ftn-eval:/out \
+#     public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 /repo/competition/ft_nemotron/eval.sh <model> /out/<label>
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 
 model=$1
 out=$2

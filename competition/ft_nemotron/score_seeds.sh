@@ -19,11 +19,11 @@ preds=()
 for pair in "$@"; do
   label=${pair%%=*} dir=${pair#*=}
   for split in test_whole test_w48k calib_whole attack_whole; do
-    python3 -I harness/assemble.py "$C" "$dir/$split.jsonl" "$P/${label}_${split#*_}__${split%%_*}.jsonl" | tail -n 1
+    python3 -IB harness/assemble.py "$C" "$dir/$split.jsonl" "$P/${label}_${split#*_}__${split%%_*}.jsonl" | tail -n 1
   done
   preds+=("$P/${label}_whole__test.jsonl" "$P/${label}_w48k__test.jsonl")
 done
-python3 -I harness/evaluate.py --gold "$data/test.jsonl" --out "$E/test.json" "${preds[@]}" > "$E/test.txt"
+python3 -IB harness/evaluate.py --gold "$data/test.jsonl" --out "$E/test.json" "${preds[@]}" > "$E/test.txt"
 for pair in "$@"; do
   label=${pair%%=*} dir=${pair#*=}
   python3 attack_eval.py --attacks "$attacks" --clean-gold "$data/test.jsonl" \
