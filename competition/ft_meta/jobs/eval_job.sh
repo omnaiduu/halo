@@ -8,7 +8,7 @@ ADAPTER=${ADAPTER:?set ADAPTER}
 SAMPLES=${SAMPLES:-3}
 PHASES=${PHASES:-heldout agentdojo privacylens}
 HELDOUT=${HELDOUT:-/bucket/eval/heldout.jsonl}
-MODELS="muse-glimmer-30b glimmer-safe"
+MODELS=${MODELS:-muse-glimmer-30b glimmer-safe}  # the base model's scores carry over between adapters
 mkdir -p "$OUT"
 export HF_HOME=/tmp/hf
 export HALO_TAR=${HALO_TAR:-/bucket/code/rltest/halo.tar.gz}

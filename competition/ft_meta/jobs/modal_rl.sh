@@ -107,9 +107,12 @@ copy_checkpoints() {
 }
 ( while [ ! -e /tmp/copied/stop ]; do sleep 60; copy_checkpoints; done ) &
 COPIER=$!
+# TRAIN_ARGS: extra trainer flags, e.g. "--warmup_steps=10" to start a fresh cosine at a resumed step.
+read -r -a TRAIN_EXTRA <<< "${TRAIN_ARGS:-}"
 env "${NCCL_SHARED[@]}" CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
     torchrun --nproc_per_node=1 scripts/training/grpo/environmental.py /tmp/rl.yaml \
-    --max_steps="$STEPS" --save_steps="${SAVE_STEPS:-5}" --report_to=none "${RESUME_ARGS[@]}" 2>&1 | tee "$OUT/train.log"
+    --max_steps="$STEPS" --save_steps="${SAVE_STEPS:-5}" --report_to=none "${RESUME_ARGS[@]}" "${TRAIN_EXTRA[@]}" \
+    2>&1 | tee "$OUT/train.log"
 echo "train exit ${PIPESTATUS[0]} after $(elapsed)s" | tee -a "$OUT/timing.txt"
 touch /tmp/copied/stop; wait $COPIER; copy_checkpoints
 cp -r "$CKPT/completions" "$CKPT/log" "$OUT/ckpt/" 2>/dev/null
