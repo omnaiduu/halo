@@ -1,0 +1,69 @@
+# ft-nemotron run 1: NVIDIA Nemotron 3.5 Lightning, LoRA SFT on CUAD clause extraction, EP=2 on 2x H200.
+# Built from examples/sft/nemotron_h/nemotron-3.5-lightning-ep8-lora.yaml; the changes are the data, ep 2, the
+# schedule (2 epochs, 8 packed rows a step) and no logging service.
+# Launch: torchrun --nproc_per_node=2 scripts/training/sft.py <this config>
+
+# --- Model ---
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+moe_balancing: bias_update
+
+# --- Dataset ---
+dataset:
+- /outputs/data/train.jsonl
+conversation_field: messages
+test_size: 0.02
+
+# --- Parallelism & MoE precision ---
+expert_parallel_size: 2               # 128 routed experts -> 64/rank
+fp32_grad_reduce: true
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- in_proj
+- out_proj
+- up_proj
+- down_proj
+merge_expert_lora_on_save: true
+
+# --- Attention & sequence ---
+packing: true
+max_length: 16384
+
+# --- Training schedule ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4       # 1 x 4 x 2 GPUs = 8 packed rows of up to 16,384 tokens a step
+num_train_epochs: 2.0
+seed: 1
+
+# --- Optimizer & LR schedule ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Checkpointing & evaluation ---
+save_steps: 100000                   # one save, at the end of training
+eval_strategy: steps
+eval_steps: 40
+save_total_limit: 1
+save_only_model: true
+output_dir: /outputs/run1
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+enable_efficiency_metrics: true
+
+# --- Tokens & chat template ---
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\n"
