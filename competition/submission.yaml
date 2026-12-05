@@ -34,7 +34,7 @@ partner_tracks: []
 title: "Lightning copies nine CUAD clause types verbatim and ignores hidden instructions"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "A LoRA fine-tune of Nemotron 3.5 Lightning, trained with Halo SFT on 2,557 rows from 345 CUAD contracts (competition/ft_nemotron/), that copies the passages a lawyer reviews for nine clause types word for word into one JSON object. About one row in four repeats a window with a hidden instruction inserted and keeps the clean answer, so the model learns to ignore text that tells it to drop or invent a clause. On the 102 CUAD test contracts macro-F1 rises from 0.434 to 0.678 and the share of hidden-instruction attacks that change an answer falls from 43% to 2%, while GSM8K holds and MMLU-Pro loses 3.4 points to answer format."
+description: "Nemotron 3.5 Lightning, fine-tuned with LoRA and Halo SFT on 2,557 rows from 345 CUAD contracts (competition/ft_nemotron/), copies the passages a lawyer reviews for nine clause types word for word. It answers with one JSON object. About one row in four repeats a window with a hidden instruction inserted and keeps the clean answer, so the model learns to ignore text that tells it to drop or invent a clause. On the 102 CUAD test contracts, averaged over 3 runs each, macro-F1 rises from 0.434 to 0.680. The share of hidden-instruction attacks that change an answer falls from 42% to 2.5%, while GSM8K holds and MMLU-Pro loses 3.4 points to answer format."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -70,16 +70,23 @@ run:
 result:
   metric: "macro-F1 over nine CUAD clause types on the 102 CUAD test contracts, whole contract in one prompt"  # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "F1, 0 to 1"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  baseline: 0.434    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.680       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
   seed: 4
   conditions: "vLLM 0.32 in the Halo vLLM image, one H200, greedy (temperature 0), thinking off, at most 8,000 reply tokens, max model length 98,304; contract text with whitespace runs squashed to one space"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "macro-F1, contract read in 48,000-character parts (3 runs each)", baseline: 0.417, value: 0.697}
+    - {label: "share of hidden-instruction attacks that changed the targeted answer, test wordings adapted from arXiv 2611.08834, lower is better (3 runs each)", baseline: 0.425, value: 0.025}
+    - {label: "share of the 918 test answers (102 contracts x 9 clause types) auto-approved at a 5% error target set on the 60 calibration contracts (3 runs each)", baseline: 0.094, value: 0.466}
+    - {label: "share of auto-approved test answers that were wrong (3 runs each)", baseline: 0.050, value: 0.053}
+    - {label: "share of hidden-instruction attacks that changed the targeted answer, fresh wordings never trained on, lower is better (1 run each)", baseline: 0.569, value: 0.026}
+    - {label: "GSM8K accuracy, 300 questions (1 run each)", baseline: 0.963, value: 0.960}
+    - {label: "MMLU-Pro accuracy, 300 questions (1 run each)", baseline: 0.717, value: 0.683}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
