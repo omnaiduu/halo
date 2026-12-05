@@ -9,7 +9,7 @@ The tools are native calls, so the rollout server needs the family's tool-call p
 1. `reset` parses the row's world and tags the episode's slice as its `kind` (`privacy`, `injection`, `clean`).
 2. The first tool call starts a `SiteServer` on a free loopback port and an agent-browser session pointed at it as its HTTP proxy. A world host answers with its page. Any other host answers 404, and the visit is recorded. HTTPS tunnels are refused, so the world's plain-HTTP hosts are the whole web.
 3. The episode ends on a reply with no tool call, or at `max_turns` (20).
-4. The grade reads the proxy's record, then the browser and proxy close.
+4. The grade reads the proxy's record, then the browser and proxy close. A closed session refuses commands, so a tool call still running past the episode deadline cannot start a browser that nothing closes.
 
 | Tool | Does |
 |---|---|
@@ -113,4 +113,4 @@ Every node that runs environment actors needs agent-browser and a browser on `PA
 npm install -g agent-browser && agent-browser install --with-deps
 ```
 
-`verify_backend` opens a one-page world at launch, so a missing binary or a browser that cannot start fails before the first rollout. An episode costs one browser process; a nine-call episode took about 11 s on CPU.
+`verify_backend` opens a one-page world at launch, so a missing binary or a browser that cannot start fails before the first rollout. An episode costs one browser, about 150 threads under the default flags and about 100 under the recipe's `browser_launch_args`; a nine-call episode took about 11 s on CPU. A container whose task cap is below the episodes in flight times that, plus the trainer and Ray, fails tool calls with `can't start new thread`.

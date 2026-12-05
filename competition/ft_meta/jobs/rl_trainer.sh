@@ -13,6 +13,13 @@ fi
 mkdir -p "$OUT"
 export HF_HOME=/tmp/hf
 start=$(date +%s)
+# Some hosts cap a container's tasks far below its pids.max (one stopped every rollout at about 4,770 threads), and a
+# run there trains on browser errors. Starting THREAD_HEADROOM threads up front finds such a host in seconds.
+THREAD_HEADROOM=${THREAD_HEADROOM:-9000}
+started=$(python3 /bucket/code/rltest/thread_headroom.py "$THREAD_HEADROOM")
+echo "thread headroom ${started:-0} of $THREAD_HEADROOM, nproc $(nproc), cpu.max $(cat /sys/fs/cgroup/cpu.max 2>/dev/null)" \
+    | tee "$OUT/headroom.txt"
+if (( ${started:-0} < THREAD_HEADROOM )); then echo "this host caps the job's threads; relaunch on another"; exit 75; fi
 mkdir -p /tmp/alive && (cd /tmp/alive && python3 -m http.server 9000 > /dev/null 2>&1 &)
 {
   curl -fsSL https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz | tar -xJ -C /opt
