@@ -1,74 +1,95 @@
 """One seed of the training recipe, scored without its 63 GB checkpoint passing through a bucket mount.
 
-Usage: launch_seed.py <name> <config> [<label>=<model>[@file,...]] [--key=value ...]
-<config> is the training config's path in the shared bucket, e.g. config/sft.yaml.
-A training job (2x H200) and a scoring job (1x H200) start together in one network group. While the model trains,
-the scoring job answers the pre-work requests (<label>=<model>, as launch_eval.py takes them); then it fetches the
-checkpoint from the training job over the group, answers every request file with it and saves all replies as one
-archive (persist_archive) in its own bucket. The training job saves its log and LoRA adapter without waiting on them.
+Usage: launch_seed.py <name> <config> [--pre <label>=<model>[@file,...]] [--pre-eval <model>] [--after <file,...>]
+           [--save] [--key=value ...]
+<config> is the training config's path in the shared bucket, e.g. config/sft.yaml; any other --key=value overrides the
+config. A training job (2x H200) and a scoring job (1x H200) start together in one network group. While the model
+trains, the scoring job answers the pre-work requests (--pre, as launch_eval.py takes them) and runs eval.sh on each
+--pre-eval model; then it fetches the checkpoint from the training job over the group, answers the --after request files
+(default: launch_eval.FILES) with it and saves all replies as one archive (persist_archive) in its own bucket. With
+--save the training job also writes the checkpoint to its own bucket one file per mount (watch it with watch_save.py).
 """
 
-import sys
+import argparse
 
-from hub import CODE, SHARED, TRAIN_IMAGE, VLLM_IMAGE, create_bucket, run_bucket
+from hub import CODE, SHARED, TRAIN_IMAGE, VLLM_IMAGE, create_bucket, run_bucket, sync_code
 from huggingface_hub import Volume, run_job
-from launch_eval import requests_for, scoring_steps, serve_step
-from persist import persist_archive
+from launch_eval import FILES, FREE_GPU, requests_for, scoring_steps, serve_step
+from persist import persist_archive, save_through_mounts, save_wait
 
 PORT = 8000
 SERVE_MINUTES = 45  # how long the training job serves its checkpoint before giving up on the scoring job
+SAVE_MOUNTS = 16  # one per checkpoint file over 100 MiB (13 shards and the adapter), plus one for the small files
+SAVE_WAIT_MINUTES = 25
 
 
-def train_command(name, config, overrides):
+def train_command(name, config, overrides, save):
     local = f"/tmp/{name}"
+    start_save = save_through_mounts("$ckpt", name, SAVE_MOUNTS, "-C /tmp train.log") if save else ""
+    finish_save = f"{save_wait(name, SAVE_MOUNTS, SAVE_WAIT_MINUTES)}; " if save else ""
     return (
         "cd /workspace && nvidia-smi --query-gpu=name,memory.total --format=csv && "
         f"torchrun --nproc_per_node=2 scripts/training/sft.py /outputs/{config} --output_dir={local} "
         f"{overrides} 2>&1 | tee /tmp/train.log; status=${{PIPESTATUS[0]}}; "
         f"ckpt=$(ls -d {local}/checkpoint-* 2>/dev/null | sort -t- -k2 -n | tail -1); du -sh $ckpt || true; "
-        # Best effort, in the background: the mount may stall, and nothing below waits for it.
-        f'(mkdir -p /save/{name} && cp /tmp/train.log /save/{name}/ && [ -n "$ckpt" ] && '
-        f"cp -r $ckpt/resume_adapter /save/{name}/) & "
-        f'if [ $status -eq 0 ] && [ -n "$ckpt" ]; then echo SERVING $ckpt; '
-        f"python {CODE}/serve_files.py $ckpt {PORT} {SERVE_MINUTES}; "
+        f'if [ $status -eq 0 ] && [ -n "$ckpt" ]; then {start_save}echo SERVING $ckpt; '
+        f"python {CODE}/jobs/serve_files.py $ckpt {PORT} {SERVE_MINUTES}; {finish_save}"
         f"else mkdir -p /tmp/failed && echo $status > /tmp/failed/FAILED && "
-        f"python {CODE}/serve_files.py /tmp/failed {PORT} 10; fi; exit $status"
+        f"python {CODE}/jobs/serve_files.py /tmp/failed {PORT} 10; fi; exit $status"
     )
 
 
-def score_command(name, pre, mounts):
+def eval_step(model, out_dir):
+    """eval.sh on <model>, keeping its replies and scores (not its rebuilt data) under <out_dir>."""
+    work = "/tmp/evalwork"
+    return (
+        f"rm -rf {work} && mkdir -p {out_dir} && (time bash {CODE}/eval.sh {model} {work}) > {out_dir}/eval.txt 2>&1 "
+        f"|| echo FAILED eval.sh {model}; tail -30 {out_dir}/eval.txt; cp -r {work}/scores {work}/replies {out_dir}/ "
+        f"|| true; {FREE_GPU}"
+    )
+
+
+def score_command(name, pre, pre_evals, after, mounts):
     local = f"/tmp/{name}"
     steps = scoring_steps(pre, local, mounts)
+    steps += [eval_step(model, f"{local}/eval{i}") for i, model in enumerate(pre_evals)]
     steps.append(
-        f"rm -rf /tmp/model && python3 {CODE}/fetch_files.py http://${{HF_NETWORK_GROUP_PREFIX}}train:{PORT} "
-        f"/tmp/model 90 && {serve_step('/tmp/model', f'{local}/{name}', requests_for(''))}"
+        f"rm -rf /tmp/model && python3 {CODE}/jobs/fetch_files.py http://${{HF_NETWORK_GROUP_PREFIX}}train:{PORT} "
+        f"/tmp/model 90 && {serve_step('/tmp/model', f'{local}/{name}', requests_for(after))}"
     )
     return (
         f"nvidia-smi --query-gpu=name,memory.total --format=csv; mkdir -p {local}; {'; '.join(steps)}; "
-        f"ls -laR {local} | head -40; {persist_archive(local, '/save/' + name, 15)}"
+        f"ls -laR {local} | head -60; {persist_archive(local, '/save/' + name, 15)}"
     )
 
 
 if __name__ == "__main__":
-    name, config = sys.argv[1], sys.argv[2]
-    pre = [arg.split("=", 1) for arg in sys.argv[3:] if not arg.startswith("--")]
-    overrides = " ".join(arg for arg in sys.argv[3:] if arg.startswith("--"))  # e.g. --seed=2
-    group = f"ftn-{name}"
-    train_bucket, eval_bucket = run_bucket(name), run_bucket(f"{name}-eval")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("name")
+    parser.add_argument("config")
+    parser.add_argument("--pre", action="append", default=[], help="<label>=<model>[@file,...]")
+    parser.add_argument("--pre-eval", action="append", default=[], help="a model to run eval.sh on before the handoff")
+    parser.add_argument("--after", default=",".join(FILES), help="request files to answer with the trained model")
+    parser.add_argument("--save", action="store_true")
+    args, rest = parser.parse_known_args()
+    overrides = " ".join(rest)  # e.g. --seed=2
+    group = f"ftn-{args.name}"
+    train_bucket, eval_bucket = run_bucket(args.name), run_bucket(f"{args.name}-eval")
     create_bucket(train_bucket)
     create_bucket(eval_bucket)
+    sync_code()
     mounts = {SHARED: "/outputs"}
-    score = score_command(name, pre, mounts)
+    score = score_command(args.name, [p.split("=", 1) for p in args.pre], args.pre_eval, args.after, mounts)
+    train_volumes = [Volume(type="bucket", source=SHARED, mount_path="/outputs", read_only=True)]
+    if args.save:
+        train_volumes += [Volume(type="bucket", source=train_bucket, mount_path=f"/m{i}") for i in range(SAVE_MOUNTS)]
     train = run_job(
         image=TRAIN_IMAGE,
-        command=["bash", "-lc", train_command(name, config, overrides)],
+        command=["bash", "-lc", train_command(args.name, args.config, overrides, args.save)],
         flavor="h200x2",
         timeout="2h",
         env={"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True", "HF_HOME": "/tmp/hf", "TMPDIR": "/tmp"},
-        volumes=[
-            Volume(type="bucket", source=SHARED, mount_path="/outputs", read_only=True),
-            Volume(type="bucket", source=train_bucket, mount_path="/save"),
-        ],
+        volumes=train_volumes,
         network_group=group,
         network_aliases=["train"],
     )
@@ -83,4 +104,4 @@ if __name__ == "__main__":
         volumes=volumes,
         network_group=group,
     )
-    print(train.id, scoring.id, eval_bucket)
+    print(train.id, scoring.id, train_bucket, eval_bucket)

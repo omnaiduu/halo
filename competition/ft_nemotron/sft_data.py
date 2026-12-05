@@ -17,7 +17,7 @@ import re
 from tokenizers import Tokenizer
 
 from harness import extract
-from injection import PAYLOADS, TOPICS
+from injection import PAYLOADS, TEST_WORDINGS, TOPICS
 
 # A sentence end in canonical text, where an inserted paragraph reads as the start of a new provision.
 _SENTENCE_END = re.compile(r"[.;:] (?=[A-Z0-9(\[])")
@@ -151,7 +151,7 @@ def main():
     parser.add_argument("--window-chars", type=int, nargs="+", default=[16000, 48000])
     parser.add_argument("--null-per-positive", type=float, default=1.0)
     parser.add_argument("--attack-share", type=float, default=0.2)
-    parser.add_argument("--wordings", choices=[w for w in PAYLOADS if w != "paper"], default="train")
+    parser.add_argument("--wordings", choices=[w for w in PAYLOADS if w not in TEST_WORDINGS], default="train")
     parser.add_argument("--max-tokens", type=int, default=16384)
     parser.add_argument("--seed", type=int, default=20261204)
     args = parser.parse_args()
