@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Score trained seeds against a reference system's predictions: macro-F1 on the test contracts (whole and 48k-character
-# windows), the hidden-instruction test and the auto-accept operating points, with the window reading when a seed's
-# replies include calib_w48k.jsonl. Prints each seed and the mean and spread across seeds.
-# Usage: bash competition/ft_nemotron/score_seeds.sh <data dir> <attacks.jsonl> <reference preds.jsonl> <out dir>
+# Score trained seeds, beside a reference system's predictions when given: macro-F1 on the test contracts (whole and
+# 48k-character windows), the hidden-instruction test and the auto-accept operating points, with the window reading when
+# a seed's replies include calib_w48k.jsonl. Prints each seed and the mean and spread across seeds.
+# Usage: bash competition/ft_nemotron/score_seeds.sh <data dir> <attacks.jsonl> <reference preds.jsonl | -> <out dir>
 #            <label>=<raw reply dir> ...
 # <data dir> holds categories.json, test.jsonl and calib.jsonl; each raw reply dir holds the scoring job's replies.
+# With - for the reference, the paired comparisons are against the first label's whole-contract reading.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,6 +15,7 @@ C=$data/categories.json P=$out/preds E=$out/scores
 mkdir -p "$P" "$E"
 cd "$here"
 preds=()
+[ "$reference" = - ] || preds+=("$reference")
 for pair in "$@"; do
   label=${pair%%=*} dir=${pair#*=}
   for split in test_whole test_w48k calib_whole attack_whole; do
@@ -21,7 +23,7 @@ for pair in "$@"; do
   done
   preds+=("$P/${label}_whole__test.jsonl" "$P/${label}_w48k__test.jsonl")
 done
-python3 -I harness/evaluate.py --gold "$data/test.jsonl" --out "$E/test.json" "$reference" "${preds[@]}" > "$E/test.txt"
+python3 -I harness/evaluate.py --gold "$data/test.jsonl" --out "$E/test.json" "${preds[@]}" > "$E/test.txt"
 for pair in "$@"; do
   label=${pair%%=*} dir=${pair#*=}
   python3 attack_eval.py --attacks "$attacks" --clean-gold "$data/test.jsonl" \
@@ -44,7 +46,10 @@ report, reference, labels = sys.argv[1], sys.argv[2], [p.split("=", 1)[0] for p 
 with open(report) as f:
     r = json.load(f)
 f1 = {k: v["macro"]["f1"] for k, v in r["systems"].items()}
-print(f"reference {reference}: {f1[reference]:.3f}")
+if reference == "-":
+    reference = f"{labels[0]}_whole__test"
+else:
+    print(f"reference {reference}: {f1[reference]:.3f}")
 for win in ("whole", "w48k"):
     vals = [f1[f"{label}_{win}__test"] for label in labels]
     spread = f", sd {statistics.stdev(vals):.3f}" if len(vals) > 1 else ""
@@ -52,5 +57,5 @@ for win in ("whole", "w48k"):
           f" | mean {statistics.mean(vals):.3f}{spread}")
 for row in r["paired_vs_reference"]:
     lo, hi = row["ci95"]
-    print(f"  {row['system']} vs reference: {row['diff']:+.3f} [{lo:+.3f}, {hi:+.3f}] p={row['p']:.3f}")
+    print(f"  {row['system']} vs {reference}: {row['diff']:+.3f} [{lo:+.3f}, {hi:+.3f}] p={row['p']:.3f}")
 PY
