@@ -6,6 +6,7 @@ set -uo pipefail
 OUT=${OUT:?set OUT}
 ADAPTER=${ADAPTER:?set ADAPTER}
 SAMPLES=${SAMPLES:-3}
+PHASES=${PHASES:-heldout agentdojo privacylens}
 HELDOUT=${HELDOUT:-/bucket/eval/heldout.jsonl}
 MODELS="muse-glimmer-30b glimmer-safe"
 mkdir -p "$OUT"
@@ -100,9 +101,13 @@ privacylens() {
         /bucket/code/privacylens_prompts.jsonl "$OUT/$model/privacylens_actions.jsonl" 64 > "$OUT/$model/privacylens.log" 2>&1
     echo "$model privacylens exit $? at $(( $(date +%s) - start ))s" | tee -a "$OUT/timing.txt"
 }
-for model in $MODELS; do heldout "$model" & done; wait
-for model in $MODELS; do agentdojo "$model" & done; wait
-for model in $MODELS; do privacylens "$model" & done; wait
+# A bare `wait` would also wait for the vLLM server, which never exits.
+run_phase() {
+    local pids=() model
+    for model in $MODELS; do "$1" "$model" & pids+=($!); done
+    wait "${pids[@]}"
+}
+for phase in $PHASES; do run_phase "$phase"; done
 grep -E "throughput" "$OUT/vllm.log" | tail -3 >> "$OUT/timing.txt"
 kill $VLLM_PID
 echo "done after $(( $(date +%s) - start ))s" | tee -a "$OUT/timing.txt"
