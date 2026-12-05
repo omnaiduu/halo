@@ -22,7 +22,7 @@ from persist import persist_archive, push_and_wait
 
 PORT = 8000
 SERVE_MINUTES = 45  # how long the training job serves its checkpoint before giving up on the scoring job
-SAVE_WAIT_MINUTES = 25
+SAVE_WAIT_MINUTES = 60  # a ceiling: the job moves on once the save is verified; a full save is 63 GB at about 90 MB/s
 
 
 def train_command(name, config, overrides, save):
