@@ -23,7 +23,7 @@ SETS = {
 }
 _ANSWER_RE = re.compile(r"answer\s*[:：]\s*\**\s*(.+)", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"-?\d[\d,]*\.?\d*")
-_LETTER_RE = re.compile(r"[\s(*]*([A-J])\b")
+_LETTER_RE = re.compile(r"[\s(*<\[]*([A-J])\b")  # the letter, bare or as the template shows it: <C>
 
 
 def _rows(name):
