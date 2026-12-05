@@ -34,6 +34,9 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 <!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
 
+- Farseen's contract-extraction harness: https://github.com/FarseenSh/contract-extraction
+- The Ivo AI paper on hidden instructions in contracts: https://arxiv.org/abs/2611.08834
+
 ## Limits
 
 <!-- Where it does not help, what it costs, what you did not test. -->
