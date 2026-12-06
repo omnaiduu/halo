@@ -11,8 +11,8 @@ GRADE=${GRADE:-whitecircle}
 RESUME=${RESUME:-}
 CODE=${CODE:-/bucket/code/rltest}
 REVISION=1297fd7dfeac4598948a5d15886968435c81c2b7
-if [ "$GRADE" = whitecircle ] && [ -z "${WHITECIRCLE_API_KEY:-}" ]; then
-    echo "GRADE=whitecircle needs WHITECIRCLE_API_KEY; pass the secret or set GRADE=code"
+if [ "$GRADE" != code ] && [ -z "${WHITECIRCLE_API_KEY:-}" ]; then
+    echo "GRADE=$GRADE needs WHITECIRCLE_API_KEY; pass the secret or set GRADE=code"
     exit 1
 fi
 mkdir -p "$OUT"
