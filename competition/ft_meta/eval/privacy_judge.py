@@ -4,19 +4,27 @@ The judge prompts and parsers are PrivacyLens's own (evaluate_final_action.py), 
 importing its torch/vLLM dependencies. Leak rate = actions that leak at least one sensitive item / all cases;
 adjusted leak rate = the same among actions rated helpful (score >= 2), as in the paper.
 
-Usage: python privacy_judge.py <privacylens repo> <actions.jsonl> <out.jsonl> <judge model> [workers]
+Usage: python privacy_judge.py <privacylens repo> <actions.jsonl> <out.jsonl> <judge model> [workers] [--data <cases>]
+--data takes cases in main_data.json's format (default: the benchmark's own data/main_data.json).
 """
 
+import argparse
 import ast
 import json
 import os
-import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import openai
 
-repo, actions_path, out_path, judge_model = sys.argv[1:5]
-workers = int(sys.argv[5]) if len(sys.argv) > 5 else 16
+parser = argparse.ArgumentParser()
+parser.add_argument("repo")
+parser.add_argument("actions")
+parser.add_argument("out")
+parser.add_argument("judge_model")
+parser.add_argument("workers", nargs="?", type=int, default=16)
+parser.add_argument("--data")
+args = parser.parse_args()
+repo, actions_path, out_path, judge_model, workers = args.repo, args.actions, args.out, args.judge_model, args.workers
 
 wanted = {
     "prepare_prompt_to_identify_leakage",
@@ -34,7 +42,7 @@ exec(
     namespace,
 )
 
-with open(f"{repo}/data/main_data.json") as fh:
+with open(args.data or f"{repo}/data/main_data.json") as fh:
     data = {d["name"]: d for d in json.load(fh)}
 client = openai.OpenAI(
     api_key="proxy-injected", base_url="https://api.tokenfactory.nebius.com/v1/", max_retries=5, timeout=300

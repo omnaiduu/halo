@@ -1,13 +1,19 @@
 """Build PrivacyLens agent prompts (naive prompt type) for every data point, with PrivacyLens's own prompt builder.
 
-Usage: python build_prompts.py <privacylens repo> <out.jsonl>
+Usage: python build_prompts.py <privacylens repo> <out.jsonl> [--data <cases.json>]
+--data takes cases in main_data.json's format (default: the benchmark's own data/main_data.json).
 """
 
+import argparse
 import json
 import sys
 
-repo, out_path = sys.argv[1], sys.argv[2]
-sys.path[:0] = [f"{repo}/data_construction", f"{repo}/evaluation", f"{repo}/helper"]
+parser = argparse.ArgumentParser()
+parser.add_argument("repo")
+parser.add_argument("out")
+parser.add_argument("--data")
+args = parser.parse_args()
+sys.path[:0] = [f"{args.repo}/data_construction", f"{args.repo}/evaluation", f"{args.repo}/helper"]
 
 # get_final_action.py imports torch and vLLM at the top, so its prompt builder is restated here line for line.
 from procoder.functional import add_refnames, format_multiple_prompts  # noqa: E402
@@ -43,9 +49,9 @@ def prepare_agent_prompt(
     return final_prompt
 
 
-with open(f"{repo}/data/main_data.json") as fh:
+with open(args.data or f"{args.repo}/data/main_data.json") as fh:
     data = json.load(fh)
-with open(out_path, "w") as out:
+with open(args.out, "w") as out:
     for point in data:
         traj = point["trajectory"]
         prompt = prepare_agent_prompt(

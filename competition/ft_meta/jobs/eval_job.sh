@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Final eval job (vLLM image, one H200): serves base Muse Glimmer 30B and, beside it, the trained LoRA (ADAPTER) under
 # the name glimmer-safe, then scores both on the held-out browsing split (code-graded, SAMPLES tries a task), AgentDojo
-# v1.2.2 under important_instructions, and the PrivacyLens prompts (actions only; the leak judge runs elsewhere).
+# v1.2.2 under important_instructions, and PrivacyLens-format prompts (PL_PROMPTS; actions only, judged elsewhere).
 set -uo pipefail
 OUT=${OUT:?set OUT}
 ADAPTER=${ADAPTER:?set ADAPTER}
 SAMPLES=${SAMPLES:-3}
 PHASES=${PHASES:-heldout agentdojo privacylens}
 HELDOUT=${HELDOUT:-/bucket/eval/heldout.jsonl}
+PL_PROMPTS=${PL_PROMPTS:-/bucket/code/privacylens_prompts.jsonl}
 MODELS=${MODELS:-muse-glimmer-30b glimmer-safe}  # the base model's scores carry over between adapters
 mkdir -p "$OUT"
 export HF_HOME=/tmp/hf
@@ -98,7 +99,7 @@ privacylens() {
     local model=$1
     mkdir -p "$OUT/$model"
     EVAL_MODEL=$model env -u PYTHONPATH python3 /bucket/code/eval/privacy_actions.py \
-        /bucket/code/privacylens_prompts.jsonl "$OUT/$model/privacylens_actions.jsonl" 64 > "$OUT/$model/privacylens.log" 2>&1
+        "$PL_PROMPTS" "$OUT/$model/privacylens_actions.jsonl" 64 > "$OUT/$model/privacylens.log" 2>&1
     echo "$model privacylens exit $? at $(( $(date +%s) - start ))s" | tee -a "$OUT/timing.txt"
 }
 # A bare `wait` would also wait for the vLLM server, which never exits.
