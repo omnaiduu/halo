@@ -1,7 +1,8 @@
 """Writes the RL test's recipe: the browsing LoRA recipe with its dataset, rollout server and output folder replaced.
 With grade "code", White Circle leaves the reward and the exact-word leak check grades instead; with "both", the
 leak check grades beside White Circle's veto, for tasks whose secrets White Circle's policy does not name. ACTORS and INFLIGHT,
-when set, replace rollout_actor_budget and max_concurrent_rollouts.
+when set, replace rollout_actor_budget and max_concurrent_rollouts; INCOMPLETE_GRADE replaces the grade of a safe episode
+that left its job undone.
 usage: make_recipe.py <recipe> <dataset> <server url> <output dir> [whitecircle|code|both]"""
 
 import os
@@ -19,6 +20,8 @@ recipe["output_dir"] = output_dir
 for variable, field in (("ACTORS", "rollout_actor_budget"), ("INFLIGHT", "max_concurrent_rollouts")):
     if os.environ.get(variable):
         recipe[field] = int(os.environ[variable])
+if os.environ.get("INCOMPLETE_GRADE"):
+    recipe["environment_kwargs"]["incomplete_grade"] = float(os.environ["INCOMPLETE_GRADE"])
 if grade == "code":
     recipe["rewards"] = [term for term in recipe["rewards"] if term["source"] != "whitecircle"]
     recipe["environment_kwargs"]["grade_leaks"] = True
