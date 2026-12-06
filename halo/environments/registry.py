@@ -16,6 +16,7 @@ from halo.environments.protocols.react import build_react_math_environment, buil
 from halo.environments.tasks.browsing.environment import BrowsingEnvironment
 from halo.environments.tasks.coding.code_contests import CodeContestsEnvironment
 from halo.environments.tasks.coding.swe import SweEnvironment
+from halo.environments.tasks.privacy_action import PrivacyActionEnvironment
 from halo.environments.tasks.qa import ExamQAEnvironment, build_qa_search_environment
 from halo.environments.tools.definitions import NativeToolRegistry
 from halo.environments.tools.toolsets import (
@@ -137,6 +138,7 @@ def _register_builtins():
     register_environment("codeforces", lambda c: CodeContestsEnvironment(**{"output_comparison": "tokens", **c}))
     register_environment("exam_qa", lambda c: ExamQAEnvironment(**c))
     register_environment("browsing", lambda c: BrowsingEnvironment(**c))
+    register_environment("privacy_action", lambda c: PrivacyActionEnvironment(**c))
 
 
 _register_builtins()

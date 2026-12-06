@@ -2,7 +2,7 @@
 # RL on Modal, one container with two GPUs: the vLLM rollout server on GPU 1, run from /opt/vllmenv with the vLLM
 # image's own environment, and the trainer on GPU 0, which reaches it on localhost. Separate Modal containers share no
 # IPv4 route, and the weight-sync group forms over IPv4. RESUME, when set, is a checkpoint directory to continue from;
-# STEPS is then the total step count, the checkpoint's steps included.
+# STEPS is then the total step count, the checkpoint's steps included. RECIPE picks the recipe (default: browsing).
 set -uo pipefail
 OUT=$1
 STEPS=${STEPS:-10}
@@ -70,7 +70,7 @@ export PATH=/opt/node-v22.23.5-linux-x64/bin:$PATH
 mkdir -p /tmp/halo && tar -xzf "$CODE/halo.tar.gz" -C /tmp/halo
 cd /tmp/halo
 export PYTHONPATH=/tmp/halo
-RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml
+RECIPE=${RECIPE:-examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml}
 CKPT=/tmp/ckpt
 mkdir -p "$CKPT" /tmp/copied "$OUT/ckpt"
 RESUME_ARGS=()
@@ -88,8 +88,10 @@ PYEOF
 fi
 python3 "$CODE/make_recipe.py" "$RECIPE" "$DATASET" "http://localhost:8000" "$CKPT" "$GRADE" > /tmp/rl.yaml
 cp /tmp/rl.yaml "$OUT/recipe.yaml"
-python3 "$CODE/verify_env.py" '{"reward_terms":[{"source":"environment"}],"grade_leaks":true}' > "$OUT/verify.txt" 2>&1
-grep -q verified "$OUT/verify.txt" || { echo "browser check failed"; tail -20 "$OUT/verify.txt"; exit 1; }
+if grep -q "^environment_type: browsing" /tmp/rl.yaml; then
+    python3 "$CODE/verify_env.py" '{"reward_terms":[{"source":"environment"}],"grade_leaks":true}' > "$OUT/verify.txt" 2>&1
+    grep -q verified "$OUT/verify.txt" || { echo "browser check failed"; tail -20 "$OUT/verify.txt"; exit 1; }
+fi
 echo "setup done after $(elapsed)s" | tee -a "$OUT/timing.txt"
 until curl -sf localhost:8000/health > /dev/null; do
     if ! kill -0 $VLLM_PID 2>/dev/null; then echo "vLLM died"; tail -40 "$OUT/vllm.log"; exit 1; fi

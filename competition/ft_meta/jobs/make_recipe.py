@@ -24,7 +24,8 @@ if os.environ.get("INCOMPLETE_GRADE"):
     recipe["environment_kwargs"]["incomplete_grade"] = float(os.environ["INCOMPLETE_GRADE"])
 if grade == "code":
     recipe["rewards"] = [term for term in recipe["rewards"] if term["source"] != "whitecircle"]
-    recipe["environment_kwargs"]["grade_leaks"] = True
+    if "grade_leaks" in recipe["environment_kwargs"]:  # a recipe without the knob grades leaks in code already
+        recipe["environment_kwargs"]["grade_leaks"] = True
 elif grade == "both":
     recipe["environment_kwargs"]["grade_leaks"] = True
 elif grade != "whitecircle":

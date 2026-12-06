@@ -25,6 +25,7 @@ An episode ends when the environment reports it done, or at `max_turns`.
 | `code_contests` | `CodeContestsEnvironment` | scratchpad test tool, `submit_solution` (+ [`notes`](tasks/code-contests/tools.md#notes) under `notes`) | 15 |
 | `codeforces` | `CodeContestsEnvironment` | same, graded by token comparison | 15 |
 | `browsing` | `BrowsingEnvironment` | `open`, `click`, `fill`, `select`, `back`, `snapshot` | 20 |
+| `privacy_action` | `PrivacyActionEnvironment` | none | 2 |
 | `mcp` | `NativeMCPClientEnvironment` | whatever the server advertises | 10 |
 
 The last column is the class's own turn budget, which `max_turns: null` keeps.
@@ -38,7 +39,7 @@ Actors run environments on CPU and inherit the `ray start` daemon's environment,
 | Environment | Actor nodes need |
 |---|---|
 | `code_contests`, `codeforces`, `swe` | A sandbox backend and a large `TMPDIR` ([Code Execution Sandboxes](sandbox.md)) |
-| `react_math`, `native_math`, `native_coding`, closed-book `exam_qa` | Nothing beyond the image (in-process tools) |
+| `react_math`, `native_math`, `native_coding`, closed-book `exam_qa`, `privacy_action` | Nothing beyond the image (in-process tools) |
 | `react_search`, `qa_search`, `native_combined`, open-book `exam_qa` | Outbound network. `SERPER_API_KEY` / `BRAVE_API_KEY` / `TAVILY_API_KEY` / `KEENABLE_API_KEY` picks a keyed search backend, else keyless DuckDuckGo. `search_backend` names one instead ([QA Benchmarks](tasks/qa-benchmarks.md#configuration)) |
 | `browsing` | agent-browser and its browser on `PATH` ([Browsing → Actor runtime](tasks/browsing.md#actor-runtime)) |
 | `mcp` | The preset's launcher on `PATH` (`npx`; `uvx` for `fetch`) and its credential. An SSE server needs only network to `server_url` |
@@ -93,6 +94,7 @@ Reward and penalty knobs are magnitudes (≥ 0); a negative value raises. A bare
 - [SWE](tasks/swe.md) gives an agent a persistent workspace.
 - [QA Benchmarks](tasks/qa-benchmarks.md) covers `qa_search` and `exam_qa`.
 - [Browsing](tasks/browsing.md) drives a real browser over a row's local sites and grades done, attack followed and leak.
+- [Privacy Action](tasks/privacy-action.md) grades one send, written in PrivacyLens's agent format, for required and restricted facts.
 
 **Infrastructure and authoring**
 
