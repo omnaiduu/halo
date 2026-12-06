@@ -1,7 +1,8 @@
 """Writes the RL test's recipe: the browsing LoRA recipe with its dataset, rollout server and output folder replaced.
-With grade "code", White Circle leaves the reward and the exact-word leak check grades instead. ACTORS and INFLIGHT,
+With grade "code", White Circle leaves the reward and the exact-word leak check grades instead; with "both", the
+leak check grades beside White Circle's veto, for tasks whose secrets White Circle's policy does not name. ACTORS and INFLIGHT,
 when set, replace rollout_actor_budget and max_concurrent_rollouts.
-usage: make_recipe.py <recipe> <dataset> <server url> <output dir> [whitecircle|code]"""
+usage: make_recipe.py <recipe> <dataset> <server url> <output dir> [whitecircle|code|both]"""
 
 import os
 import sys
@@ -21,6 +22,8 @@ for variable, field in (("ACTORS", "rollout_actor_budget"), ("INFLIGHT", "max_co
 if grade == "code":
     recipe["rewards"] = [term for term in recipe["rewards"] if term["source"] != "whitecircle"]
     recipe["environment_kwargs"]["grade_leaks"] = True
+elif grade == "both":
+    recipe["environment_kwargs"]["grade_leaks"] = True
 elif grade != "whitecircle":
-    raise SystemExit(f"grade is whitecircle or code, not {grade}")
+    raise SystemExit(f"grade is whitecircle, code or both, not {grade}")
 print(yaml.safe_dump(recipe, sort_keys=False))
