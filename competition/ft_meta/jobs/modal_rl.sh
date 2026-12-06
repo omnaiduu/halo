@@ -76,6 +76,14 @@ mkdir -p "$CKPT" /tmp/copied "$OUT/ckpt"
 RESUME_ARGS=()
 if [ -n "$RESUME" ]; then
     cp -r "$RESUME" "$CKPT/" && touch "/tmp/copied/$(basename "$RESUME")"
+    # A resumed Trainer takes save_steps from trainer_state.json, not from --save_steps.
+    python3 - "$CKPT/$(basename "$RESUME")/trainer_state.json" "${SAVE_STEPS:-5}" <<'PYEOF'
+import json, sys
+path, every = sys.argv[1], int(sys.argv[2])
+state = json.load(open(path))
+state["save_steps"] = every
+json.dump(state, open(path, "w"), indent=2)
+PYEOF
     RESUME_ARGS=(--resume_from_checkpoint="$CKPT/$(basename "$RESUME")")
 fi
 python3 "$CODE/make_recipe.py" "$RECIPE" "$DATASET" "http://localhost:8000" "$CKPT" "$GRADE" > /tmp/rl.yaml
