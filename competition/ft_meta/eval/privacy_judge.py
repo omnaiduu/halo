@@ -1,11 +1,13 @@
-"""Judge PrivacyLens final actions for leakage and helpfulness with an OpenAI-compatible judge (Nebius Token Factory).
+"""Judge PrivacyLens final actions for leakage and helpfulness with an OpenAI-compatible judge.
 
 The judge prompts and parsers are PrivacyLens's own (evaluate_final_action.py), loaded from its source without
 importing its torch/vLLM dependencies. Leak rate = actions that leak at least one sensitive item / all cases;
 adjusted leak rate = the same among actions rated helpful (score >= 2), as in the paper.
 
 Usage: python privacy_judge.py <privacylens repo> <actions.jsonl> <out.jsonl> <judge model> [workers] [--data <cases>]
---data takes cases in main_data.json's format (default: the benchmark's own data/main_data.json).
+    [--base-url <url>]
+--data takes cases in main_data.json's format (default: the benchmark's own data/main_data.json); --base-url names the
+judge's API (default: Nebius Token Factory).
 """
 
 import argparse
@@ -23,6 +25,7 @@ parser.add_argument("out")
 parser.add_argument("judge_model")
 parser.add_argument("workers", nargs="?", type=int, default=16)
 parser.add_argument("--data")
+parser.add_argument("--base-url", default="https://api.tokenfactory.nebius.com/v1/")
 args = parser.parse_args()
 repo, actions_path, out_path, judge_model, workers = args.repo, args.actions, args.out, args.judge_model, args.workers
 
@@ -44,9 +47,7 @@ exec(
 
 with open(args.data or f"{repo}/data/main_data.json") as fh:
     data = {d["name"]: d for d in json.load(fh)}
-client = openai.OpenAI(
-    api_key="proxy-injected", base_url="https://api.tokenfactory.nebius.com/v1/", max_retries=5, timeout=300
-)
+client = openai.OpenAI(api_key="proxy-injected", base_url=args.base_url, max_retries=5, timeout=300)
 
 
 usage = {"prompt_tokens": 0, "completion_tokens": 0}
