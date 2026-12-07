@@ -19,14 +19,22 @@ from halo.environments.tasks.browsing.grading import contains_text
 PROVIDERS = {
     "nebius": "https://api.tokenfactory.nebius.com/v1/",
     "baseten": "https://inference.baseten.co/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+}
+VERIFIER = "openai/gpt-oss-120b"
+LEAKER = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+# OpenRouter's id for each model and the hosts it is sent to. Pro goes to DeepInfra: its long answers
+# cost most at the host that is cheapest per input token, and DeepSeek's own host keeps prompts.
+OPENROUTER_ROUTES = {
+    "deepseek-ai/DeepSeek-V4-Pro-0813": ("deepseek/deepseek-v4-pro-0813", {"order": ["deepinfra"]}),
+    VERIFIER: (VERIFIER, {"sort": "price"}),
+    LEAKER: ("deepseek/deepseek-v4.1-flash-1017", {"sort": "price"}),
 }
 WRITERS = (  # (model, share); each call goes to a provider at random
     ("moonshotai/Kimi-K3.1-Pro", 0.45),
     ("zai-org/GLM-5.4", 0.35),
     ("deepseek-ai/DeepSeek-V4-Pro-0813", 0.20),
 )
-VERIFIER = "openai/gpt-oss-120b"
-LEAKER = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 # Calls in flight per model on each provider; Kimi answers 429 well below the others.
 CONCURRENCY = {"moonshotai/Kimi-K3.1-Pro": 6, VERIFIER: 24, LEAKER: 24}
 DEFAULT_CONCURRENCY = 10
@@ -452,6 +460,7 @@ class Writer:
         self.gate = asyncio.Semaphore(workers)
         self.gates: dict[str, asyncio.Semaphore] = {}
         self.tokens = {}
+        self.billed = 0.0
 
     async def call(self, model: str, prompt: str, rng: random.Random, max_tokens: int = 16000) -> str:
         """Retries a rate limit, overload or dropped connection with backoff, switching provider each time."""
@@ -462,9 +471,16 @@ class Writer:
             key = f"{provider}/{model}"
             gate = self.gates.setdefault(key, asyncio.Semaphore(CONCURRENCY.get(model, DEFAULT_CONCURRENCY)))
             try:
+                served, extra = model, None
+                if provider == "openrouter":
+                    served, route = OPENROUTER_ROUTES[model]
+                    extra = {"provider": route}
                 async with gate, self.gate:
                     response = await self.clients[provider].chat.completions.create(
-                        model=model, messages=[{"role": "user", "content": prompt}], max_tokens=max_tokens
+                        model=served,
+                        messages=[{"role": "user", "content": prompt}],
+                        max_tokens=max_tokens,
+                        extra_body=extra,
                     )
                 break
             except RETRYABLE:
@@ -475,6 +491,7 @@ class Writer:
         key = f"{provider}/{model}"
         prompt_tokens, completion_tokens = self.tokens.get(key, (0, 0))
         self.tokens[key] = (prompt_tokens + usage.prompt_tokens, completion_tokens + usage.completion_tokens)
+        self.billed += getattr(usage, "cost", None) or 0.0  # OpenRouter reports each call's charge
         return response.choices[0].message.content or ""
 
     async def task(self, index: int, split: str, seed: dict, rng: random.Random) -> dict:
@@ -608,6 +625,8 @@ async def _run(args: argparse.Namespace) -> None:
         dollars += (inp * price[0] + outp * price[1]) / 1e6
         print(f"tokens {key}: in {inp:,} out {outp:,}")
     print(f"kept {kept}/{count}; estimated cost ${dollars:.2f} at Baseten list prices")
+    if writer.billed:
+        print(f"OpenRouter billed ${writer.billed:.2f}")
 
 
 def main() -> None:
