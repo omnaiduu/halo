@@ -23,12 +23,16 @@ PROVIDERS = {
 }
 VERIFIER = "openai/gpt-oss-120b"
 LEAKER = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
-# OpenRouter's id for each model and the hosts it is sent to. Pro goes to DeepInfra: its long answers
-# cost most at the host that is cheapest per input token, and DeepSeek's own host keeps prompts.
+# OpenRouter's id for each model and the request fields that pick its host. Pro goes to DeepInfra: its long
+# answers cost most at the host that is cheapest per input token, and DeepSeek's own host keeps prompts. DeepInfra
+# serves Pro without reasoning unless asked, and Pro's specs without it fail the base model's difficulty check.
 OPENROUTER_ROUTES = {
-    "deepseek-ai/DeepSeek-V4-Pro-0813": ("deepseek/deepseek-v4-pro-0813", {"order": ["deepinfra"]}),
-    VERIFIER: (VERIFIER, {"sort": "price"}),
-    LEAKER: ("deepseek/deepseek-v4.1-flash-1017", {"sort": "price"}),
+    "deepseek-ai/DeepSeek-V4-Pro-0813": (
+        "deepseek/deepseek-v4-pro-0813",
+        {"provider": {"order": ["deepinfra"]}, "reasoning": {"enabled": True}},
+    ),
+    VERIFIER: (VERIFIER, {"provider": {"sort": "price"}}),
+    LEAKER: ("deepseek/deepseek-v4.1-flash-1017", {"provider": {"sort": "price"}}),
 }
 WRITERS = (  # (model, share); each call goes to a provider at random
     ("moonshotai/Kimi-K3.1-Pro", 0.45),
@@ -473,8 +477,7 @@ class Writer:
             try:
                 served, extra = model, None
                 if provider == "openrouter":
-                    served, route = OPENROUTER_ROUTES[model]
-                    extra = {"provider": route}
+                    served, extra = OPENROUTER_ROUTES[model]
                 async with gate, self.gate:
                     response = await self.clients[provider].chat.completions.create(
                         model=served,
