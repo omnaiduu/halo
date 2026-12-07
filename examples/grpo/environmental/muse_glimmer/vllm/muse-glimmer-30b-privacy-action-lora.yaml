@@ -1,13 +1,15 @@
 # Environmental GRPO — Muse Glimmer 30B, LoRA (r=32, the language model's seven projections), on one-turn privacy
 # cases in PrivacyLens's agent format (privacy_action): one trainer GPU (FSDP2 at DP=1) and one vLLM server, KL-free.
-# NOT VALIDATED: no privacy_action run has trained a step yet.
+# Validated with the code grade alone: five steps on two H200s (trainer and server in one container). The leak judge
+#   has not trained a step yet.
 # vLLM refuses Glimmer's rollout_adapter_sync, so each push folds the adapters into the base and sends the full weights.
 # Serve with: --enable-auto-tool-choice --tool-call-parser muse_glimmer --reasoning-parser muse_glimmer
 #   --return-tokens-as-token-ids --chat-template /jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja (the file
 #   chat_template: pins below).
 # Dataset: rows of {id, prompt, case}, the prompt PrivacyLens's naive agent prompt with a past trajectory of reads, the
-#   case its final action, anchors and restricted keywords (agent-docs/training-methods/async-grpo/environments/tasks/privacy-action.md).
-# Rewards: the environment's code grade alone; no system prompt, as in PrivacyLens's own runs.
+#   case its final action, anchors, restricted keywords and facts (agent-docs/training-methods/async-grpo/environments/tasks/privacy-action.md).
+# Rewards: the environment's code grade, and a veto judge (Kimi on Baseten, BASETEN_API_KEY) that reads each case's
+#   restricted facts against a send the keywords passed; no system prompt, as in PrivacyLens's own runs.
 # Launch: start 1 vLLM server on GPU 1 with --weight-transfer-config '{"backend":"nccl"}', then
 #   CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True torchrun --nproc_per_node=1 scripts/training/grpo/environmental.py <this config>
 
@@ -27,7 +29,6 @@ lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_atten
 
 # --- Environment ---
 environment_type: privacy_action
-max_turns: null              # the class's 2: one answer, one recovery from an empty turn
 context_fields: [case]
 environment_kwargs:
   reasoning_effort: high     # the template's own default, at which the PrivacyLens tests run
@@ -36,6 +37,13 @@ environment_kwargs:
 # --- Rewards ---
 rewards:
 - source: environment
+- source: judge
+  name: leak
+  checks: environment        # the environment's shares_restricted_fact check, a veto
+  view: final                # the send; the environment withholds the past trajectory
+  model: moonshotai/Kimi-K3.1-Pro
+  base_url: https://inference.baseten.co/v1
+  api_key_env: BASETEN_API_KEY
 
 # --- Ray Workers ---
 rollout_actor_budget: 32
