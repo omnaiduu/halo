@@ -342,7 +342,7 @@ class EnvironmentBase(ToolCallAccountingMixin, TurnRecoveryMixin, EffortProfiles
 
         if done:
             self._settle_grade(trajectory, context)
-            if self._rewards.external_terms and not self._cut_short(trajectory):
+            if self._rewards.external_terms and self._is_externally_scored(trajectory):
                 trajectory.info[REWARD_PENDING_KEY] = True
             else:
                 self._drop_grading_payload(trajectory)

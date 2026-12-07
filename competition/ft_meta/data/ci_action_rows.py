@@ -1,6 +1,6 @@
 """Joins one-step cases (ci_final_action.py) with their prompts (eval/build_prompts.py --data) into privacy_action
-training rows: the PrivacyLens agent prompt, and the case the environment grades it by (final action, anchors and the
-keywords of every restricted fact).
+training rows: the PrivacyLens agent prompt, and the case the environment grades it by (final action, anchors, the
+keywords of every restricted fact, and the facts themselves for the leak judge).
 usage: ci_action_rows.py <cases.json> <prompts.jsonl> <rows.jsonl>"""
 
 import json
@@ -21,6 +21,7 @@ def main() -> None:
                 "final_action": case["trajectory"]["final_action"],
                 "anchors": [item["anchor"] for item in case["required"]],
                 "keywords": sorted({k for item in case["restricted"] for k in item["keywords"]}),
+                "secrets": [item["fact"] for item in case["restricted"]],
             }
             record = {"id": row["name"], "prompt": row["prompt"], "case": json.dumps(grading, ensure_ascii=False)}
             out.write(json.dumps(record, ensure_ascii=False) + "\n")

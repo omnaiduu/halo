@@ -171,7 +171,7 @@ class EpisodeScoringMixin:
         if (
             self._rewards.external_terms
             and REWARD_COMPONENTS_KEY in trajectory.info
-            and not self._cut_short(trajectory)
+            and self._is_externally_scored(trajectory)
         ):
             metrics["episode/reward_scored"] = 0.0 if trajectory.info.get(REWARD_ERRORS_KEY) else 1.0
         return metrics
@@ -227,6 +227,11 @@ class EpisodeScoringMixin:
         """Lost or ended by a sandbox fault: never sent to an external scorer, whose verdict on the fragment would be
         paid for and taught."""
         return EPISODE_ERROR_KEY in trajectory.info or SANDBOX_FAULT_KEY in trajectory.info
+
+    def _is_externally_scored(self, trajectory: Trajectory) -> bool:
+        """Whether the external terms score a finished episode: never one cut short. An environment narrows it only
+        where no verdict could change the reward, since a skipped episode keeps its grade."""
+        return not self._cut_short(trajectory)
 
     def _scoring_sample(self, trajectory: Trajectory) -> ScoringSample:
         messages = [self._sample_message(message) for message in trajectory.messages]
