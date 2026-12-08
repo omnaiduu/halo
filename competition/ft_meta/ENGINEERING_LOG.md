@@ -861,6 +861,20 @@ privacylens`, then `privacy_judge.py` with gpt-oss-120b.
 
 ## Open items
 
+Parked for a decision with Om (Dec 8, about 07:50 UTC): the final-evaluation job on Nebius.
+
+- Where: a Nebius Serverless AI job, preemptible H200 (1 GPU, 16 CPUs, 200 GiB) in eu-north1, 250 GiB disk.
+- Max price: a pricing policy at $3.00 a GPU-hour, not "Follows spot price" (no ceiling; the 30-day high was $5.75).
+  $3.00 was never reached in the 7 days read (high $2.87); $2.50 was passed twice (3 and 6.5 hours). H100 ($1.35
+  spot) was set aside: the eval settings were sized for an H200's memory and the model would barely fit.
+- What: untrained, step 30, a middle step (about 40) and the final step, all in one run so run-to-run noise
+  cancels; each adapter took about 30 to 40 minutes on Modal before, so about 2.5 hours, about $5 at $2 an hour and
+  at most about $7.50 under the cap.
+- How: the vLLM 1.3.0 image runs the existing eval script; it downloads the adapters and eval files from the Modal
+  volume with a Modal token and writes results back there; the gpt-oss-120b grader runs on Token Factory. Both keys go
+  in the job form's secret environment variables, entered by Om or his browser agent, never in chat.
+
+
 **Run and results**
 
 - Run4 is in progress. Fill the [Pending results](#pending-results) tables from its log, then run the final tests
