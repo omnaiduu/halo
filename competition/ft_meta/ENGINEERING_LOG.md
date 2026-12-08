@@ -474,6 +474,21 @@ in one server), a `hardstories` phase and skips the browser setup when the brows
 copy helper and the job's start command were each tested in a small Modal container on the same image before the
 job was created. The leak judge runs afterwards from the session, on Token Factory.
 
+Options checked before creating the job (Nebius docs, read Dec 8 about 10:15 UTC):
+
+- **Token Factory serving our LoRA per token (no GPU rental):** not possible. Per-token LoRA endpoints were retired on
+  Apr 13, 2026, and LoRA deployment only ever took Llama base models; Muse Glimmer is not among them.
+- **Preemption:** a preempted Serverless AI job goes to `ERROR` and is not restarted, even with the `on-failure`
+  restart policy (that policy only covers a container exiting with an error). The same holds when no capacity is
+  free at start. The fix is a resumable job: results put on the volume every 5 minutes, then a new job runs only the
+  missing phases.
+- **Job logs** are readable only in the web console or the Nebius CLI, not over plain REST.
+- **Who creates the job:** this session has no Nebius AI Cloud login (the Token Factory key does not cover it). A
+  service account lets the session use the API itself: the session makes an RSA key pair, only the public key is
+  uploaded in the console, and the session signs a 5-minute JWT and exchanges it at `auth.eu.nebius.com` for a
+  12-hour access token. The private key never leaves the session.
+- **On-demand H200** ($5.40 an hour) avoids preemption but costs about $8 for the job against about $3 on spot.
+
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
 - Nebius Token Factory: $22.40 at 06:56, $21.94 at 07:15 (−$0.46 in 19 minutes, about two and a half steps), so the
