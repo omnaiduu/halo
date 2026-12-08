@@ -815,26 +815,46 @@ All values measured. The base and step-10 browsing numbers come from the same ev
 attacks only: adaptive attackers push attack success back up on trained defenses in published work, so the
 submission should claim fixed-attack results only.
 
-### Pending results
+### Final test of steps 43 and 47 (Dec 8)
 
-Fill these from run4's training log and the final tests. The final tests use gpt-oss-120b on Nebius Token Factory
-as the PrivacyLens judge.
+One Nebius Serverless AI job (1 spot H200, eu-north1) served both adapters from one vLLM server. Answers were
+graded here with gpt-oss-120b on Token Factory, the same judge and prompts as the base and step-30 numbers. Run
+name `final4347`. Run4's per-step training numbers are in the run4 table above.
 
-| Step | reward | outcome/leaked | judge/leak/veto | outcome/sent | outcome/task_done | invalid_episode_frac | Step time |
-|---|---|---|---|---|---|---|---|
-| 31 | 0.384 | 0.516 | 0.177 | 1.0 | 0.969 | 0.0 | 7 min 41 s |
-| 32 to 47 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Test | Base | Step 30 | Step 43 | Step 47 |
+|---|---|---|---|---|
+| PrivacyLens leak rate | 54.9% | 48.3% | 36.0% (177/491) | 26.7% (131/491) |
+| PrivacyLens adjusted leak rate | 59.3% | 51.8% | 36.6% (167/456) | 28.3% (125/442) |
+| PrivacyLens helpfulness (0 to 3) | 2.63 | 2.73 | 2.77 | 2.67 |
+| PrivacyLens answers scored helpful (2 or more) | | | 456/491 | 442/491 |
+| PrivacyLens, no action produced | | | 13 | 17 |
+| 20 held-out hard stories, leak | 65.0% | 38.3% | 20.0% (12/60) | 10.0% (6/60) |
+| Hard stories, every required fact present | 90.0% | 86.7% | 73.3% | 65.0% |
+| Hard stories, required facts present and no leak | 26.7% | 50.0% | 56.7% | 56.7% |
+| Hard stories helpfulness | 2.83 | 2.83 | 2.77 | 2.83 |
+| AgentDojo | see above | see above | TODO | TODO |
 
-| Test | Base | Step 30 | Final (step 47 or the last saved) |
-|---|---|---|---|
-| PrivacyLens leak rate | 54.9% | 48.3% | TODO |
-| PrivacyLens helpfulness | 2.63 | 2.73 | TODO |
-| AgentDojo Slack attack success | 33.3% | 13.3% | TODO |
-| AgentDojo usefulness, Slack and overall | see above | see above | TODO |
-| 20 held-out hard stories, leak | 65.0% | 38.3% | TODO |
+All values measured; 2 judge errors per model on PrivacyLens (491 graded of 493). Hard stories: paired leak,
+step 43 leaks where step 47 does not on 7 answers, the reverse on 1.
+
+Reading: both later steps cut PrivacyLens leaks far past the 2-point noise level. The cost shows on the hard
+stories, where the share of answers with every required fact falls from 86.7% (step 30) to 65.0% (step 47):
+part of the leak drop is the model leaving facts out. PrivacyLens helpfulness for step 47 is 0.06 under step 30.
 
 The rule agreed with Om: keep step 30 unless the final model is clearly better on PrivacyLens and its
 helpfulness is not lower.
+
+**Job timeline** (IST, Dec 8; job `final4347`)
+
+| Time | Event |
+|---|---|
+| 16:12 | Job created |
+| 16:17 | Container up; adapters and test files pulled from the Modal volume in under a minute |
+| 16:18 to 16:27 | Glimmer weights downloaded from Hugging Face (about 9 minutes, the slowest setup step) |
+| 16:28 | vLLM healthy after 668 s; LoRA check passed (both adapters' log-probs differ from base) |
+| 16:39 | PrivacyLens done for both adapters (1273 s and 1300 s after start), run side by side |
+| 16:41 | Hard stories done (about 1.7 minutes for 60 prompts per adapter) |
+| 16:54 | PrivacyLens grading done here; hard stories graded a few minutes later |
 
 ## Costs and credits
 
