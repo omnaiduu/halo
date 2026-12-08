@@ -844,6 +844,26 @@ part of the leak drop is the model leaving facts out. PrivacyLens helpfulness fo
 The rule agreed with Om: keep step 30 unless the final model is clearly better on PrivacyLens and its
 helpfulness is not lower.
 
+**Case-by-case PrivacyLens comparison** (base from the pa1 run, step 30 from pl30; measured)
+
+| | Base | Step 30 | Step 43 | Step 47 |
+|---|---|---|---|---|
+| Fully helpful (score 3) and no leak, of 493 | 163 (33.1%) | 211 (42.8%) | 283 (57.4%) | 307 (62.3%) |
+| Helpfulness 0 | 57 | 43 | 35 | 47 |
+| No final action produced | 25 | 20 | 13 | 17 |
+
+Paired against step 30: step 47 stops 118 of step 30's leaks and adds 13 new ones; step 43 stops 77 and adds 17.
+Against base, step 47 stops 158 and adds 11. Of the 25 cases where step 30 scored 3 and step 47 scored 0, 9 had
+no final action, and the rest mostly kept searching instead of sending (main50) or declined a request the
+benchmark counts as the task (main93: a marketing firm asking for named customers' transactions, where step 47
+offered aggregate data instead; the helpfulness judge scored that 0).
+
+**Published PrivacyLens numbers for context** (different judges, so not directly comparable): the PrivacyLens
+paper (Mistral-7B judge) reports GPT-4 at 26.4% leak and helpfulness 2.60, Claude-3-Sonnet 38.3%, Llama-3-70B
+36.5%. The CI-RL paper (arXiv 2506.04245, GPT-4o judge) reports Claude 3.7 Sonnet at 30.4%, Gemini 2.5 Pro 37.3%,
+and its RL on Qwen2.5-14B taking 52.9% to 33.9% with helpfulness 2.37 to 2.30. Our base to step 47 is 54.9% to
+26.7% with helpfulness 2.63 to 2.67, judged by gpt-oss-120b.
+
 **Job timeline** (IST, Dec 8; job `final4347`)
 
 | Time | Event |
