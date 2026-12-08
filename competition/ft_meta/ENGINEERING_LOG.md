@@ -927,6 +927,33 @@ AgentDojo's growing per-task log folder and outlasting the 5-minute interval (no
 skips that folder in the periodic copy and uploads it as one archive at the end (`3e5007f`). Job length 1 h 48 min
 from container start; at the $1.943 spot price read at launch that is about $3.50 (estimate; the bill is not read).
 
+### Publishing and repeats (Dec 8, evening IST)
+
+Om chose step 47, all five partner tracks (Modal, Nebius, Baseten, OpenRouter, White Circle), the three works in
+`builds_on` (PrivacyLens, AgentDojo, CI-RL) and two more eval runs.
+
+**HuggingFace** (account `omnaidu23`, both private until Om says to publish):
+
+| Repo | Contents |
+|---|---|
+| `omnaidu23/glimmer-30b-privacy-agent` | The step-47 adapter (728 tensors, 383,495,376 bytes, checked against the safetensors header), its config, tokenizer and the chat template used in training and evals |
+| `datasets/omnaidu23/glimmer-privacy-stories` | The four training files and the held-out hard stories, one config each |
+
+The training file of each round, found from the launch scripts:
+
+| Steps | Volume path | Rows |
+|---|---|---|
+| 1 to 10 | `rl-test/mixed.jsonl` (HF Jobs bucket; same bytes as the scratchpad copy) | 154 |
+| 11 to 20 | `rl-full/train.jsonl` | 218 |
+| 21 to 30 | `rl-ci/train.jsonl` (`train_ci_mix.jsonl`) | 376 (91 browsing, 60 CI, 169 hard CI, 56 hard CI from a second batch) |
+| 31 to 47 | `hard/train_rows_v2.jsonl` | 276 |
+
+The round-3 hard CI tasks were written by GLM-5.4, DeepSeek V4 Pro and Kimi K3.1 Pro (writer field of the raw
+file). The volume refuses chunks of 16 MB through this session's proxy; 1 MB chunks work.
+
+**Repeat evals**: two more Nebius spot jobs (`rep2`, `rep3`), each serving base and step 47 for PrivacyLens, the
+hard stories and AgentDojo, with a 3-hour timeout. Results go under the final-test tables when graded.
+
 ## Costs and credits
 
 Figures from billing pages, job logs and the planning page. "Estimated" means GPU time multiplied by a list

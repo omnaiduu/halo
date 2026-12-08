@@ -113,11 +113,11 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/omnaidu23/glimmer-30b-privacy-agent"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml"            # path of the Halo config you trained with
   command: "RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml RESUME=<step-30 checkpoint> STEPS=47 DATASET=<the 276-row training file> GRADE=code SAVE_STEPS=1 TRAIN_ARGS='--ignore_data_skip=true --data_seed=7 --lr_scheduler_type=constant' bash competition/ft_meta/jobs/modal_rl.sh"           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_meta/data"      # path of the code that generated it
   generated_with:
     - "Nebius Token Factory: deepseek-ai/DeepSeek-V4-Pro-0813"
@@ -129,7 +129,7 @@ finetune:
     - "OpenRouter: deepseek-ai/DeepSeek-V4.1-Flash-1017"
     - "Nebius Token Factory or Baseten: zai-org/GLM-5.4"    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_data: "PrivacyLens main_data.json (https://github.com/SALT-NLP/PrivacyLens), AgentDojo v1.2.2 (pip agentdojo==0.1.35), and the eval_hard_stories config of https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
