@@ -411,7 +411,25 @@ fit that reading. If 51.6% leaked by keyword and another 17.7% of all answers we
 score above 0, and the mean reward would be at most 0.307, not 0.384. The veto metric is reported only for
 episodes the judge scored, which are the sends the keyword grade left above 0 (about 48% of answers). So about
 11 of the 128 answers were hint leaks the keywords missed (about 9%), and about 40% of answers were safe. This
-is a reading of the code path and the arithmetic, not a separate count.
+is a reading of the code path and the arithmetic, not a separate count. Halo's rollout metrics confirm it: each
+key is averaged over the episodes that recorded it, and an episode the judge skips records no `judge/leak/*` key.
+
+Run 4 steps so far (measured from the training log; veto is a share of judged sends):
+
+| Step | reward | keyword leaked | judge veto | sent | task done | invalid | saved at (UTC) |
+|---|---|---|---|---|---|---|---|
+| 31 | 0.384 | 0.516 | 0.177 | 1.0 | 0.969 | 0.0 | 06:50 |
+| 32 | 0.531 | 0.430 | 0.068 | 1.0 | 0.898 | 0.0 | about 06:58 |
+| 33 | 0.272 | 0.680 | 0.100 | 0.992 | 0.906 | 0.0 | 07:05 |
+| 34 | 0.406 | 0.555 | 0.035 | 1.0 | 0.938 | 0.0 | 07:13 |
+
+Each step draws 16 different stories, so one step's numbers swing with how hard its stories are (step 33's 68%
+keyword leak against step 32's 43%). Read the trend over several steps, and the held-out evaluation after the run,
+not a single step. Steps after the first take about 7 to 7.5 minutes.
+
+Monitoring note: a watcher that read Modal's output for the word "error" stopped twice on Modal's own status lines
+("App completed", then "Runner terminated" from the reader app itself), not on training errors. The fix is to drop
+the reader app's own lines before looking for errors, and to confirm with the training log and container list.
 
 ## Decision log
 
