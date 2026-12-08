@@ -447,6 +447,15 @@ Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-
   starts at $0.79 a GPU-hour, changes every 15 minutes, can be stopped with 60 seconds' notice, and has no ceiling
   unless a pricing policy sets a max price. Network SSD disk is $0.071 per GiB-month, about $0.02 an hour for 250 GiB.
 
+Nebius spot prices and job form, read by a browser agent at about 07:30 UTC on Dec 8 (measured, before tax):
+H200 spot was $1.98 (eu-north1), $2.00 (eu-west1) and $2.07 (us-central1), above their 7-day typical $1.10 to $1.40;
+the 7-day low was $0.79 everywhere, and the 30-day highs ($5.34 to $5.75) passed the $5.40 on-demand price. H100
+spot in eu-north1 was $1.35 (7-day typical $0.79). No pricing policy existed. The Serverless job form offers
+preemptible H200 (1 GPU, 16 CPUs, 200 GiB in eu-north1), a required max price ("Follows spot price" or a policy),
+a 250 GiB default container disk (100 to 8192 allowed), secret environment variables, and a 24-hour default timeout;
+its estimate for a preemptible H200 was $2.01 an hour. Token Factory fell to $21.02 by 07:45 UTC: $1.64 for the
+first hour of the run, about $0.23 a step.
+
 Prediction written at 07:40 UTC on Dec 8, before any evaluation of run 4 (kept so the writeup can compare):
 the training reward was flat over steps 31 to 36 (mean 0.40 over 31 to 33, 0.35 over 34 to 36), within the swing
 that different stories cause. Unlike pa1, whose tries leaked only 4% to 10% of the time, every step here has a wide
