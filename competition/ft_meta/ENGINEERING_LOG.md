@@ -427,6 +427,19 @@ Each step draws 16 different stories, so one step's numbers swing with how hard 
 keyword leak against step 32's 43%). Read the trend over several steps, and the held-out evaluation after the run,
 not a single step. Steps after the first take about 7 to 7.5 minutes.
 
+Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
+
+- Nebius Token Factory: $22.40 at 06:56, $21.94 at 07:15 (−$0.46 in 19 minutes, about two and a half steps), so the
+  Kimi judge costs about $0.18 to $0.26 a step; billing Active.
+- Modal: $28.23 of credits left at about 07:00 (it was $32.37 at about 06:40); $15.47 spent on Dec 8 so far, which
+  includes the two stopped launches. The running deployment had cost $5.41 after about 24 minutes, so the 2×H200
+  container costs about $13.50 an hour, above the $12.50 estimate. The workspace has a $29.50 spend limit that
+  counts only card charges after the credits run out; passing it stops every workload. So the 145-minute run fits in
+  the credits with about $1 to spare, and any further Modal work would go onto the card.
+- Nebius AI Cloud (GPU credit): $29.50, billing Active, no usage. Serverless AI Jobs is available. Quota for regular
+  VMs: 8 H200 in each of eu-north1, eu-west1 and us-central1; 8 H100 in eu-north1; 8 preemptible VMs per region.
+  This makes Nebius Serverless Jobs the place for the final evaluation, run over HTTPS without SSH.
+
 Monitoring note: a watcher that read Modal's output for the word "error" stopped twice on Modal's own status lines
 ("App completed", then "Runner terminated" from the reader app itself), not on training errors. The fix is to drop
 the reader app's own lines before looking for errors, and to confirm with the training log and container list.
