@@ -44,9 +44,11 @@ rewards:
   model: moonshotai/Kimi-K3.1-Pro
   base_url: https://inference.baseten.co/v1
   api_key_env: BASETEN_API_KEY
+  max_concurrency: 1         # per rollout actor; Baseten's Kimi refuses (429) past about 4 requests at once
+  on_error: invalid          # a send the judge never read leaves its group, not graded by the keywords alone
 
 # --- Ray Workers ---
-rollout_actor_budget: 32
+rollout_actor_budget: 4      # one judge request per actor at a time: four in flight, Baseten Kimi's limit
 max_concurrent_rollouts: 64
 
 # --- Rollout Servers ---
