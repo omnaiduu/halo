@@ -100,7 +100,11 @@ if has_phase agentdojo; then
 fi
 
 if has_phase privacylens || has_phase hardstories; then
-    vllm serve openai/gpt-oss-120b --port 8001 --gpu-memory-utilization 0.92 > "$OUT/judge.log" 2>&1 &
+    # The image serves gpt-oss with harmony off; this parser keeps the judge's reasoning out of its answer, where
+    # PrivacyLens's parser would read any "Yes" after "Answer:" as a leak.
+    vllm serve openai/gpt-oss-120b --port 8001 --gpu-memory-utilization 0.92 \
+        --reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss \
+        > "$OUT/judge.log" 2>&1 &
     SERVER=$!
     wait_healthy 8001 $SERVER "$OUT/judge.log"
     stamp "judge ready"

@@ -60,6 +60,11 @@ def ask(prompt):
     usage["prompt_tokens"] += reply.usage.prompt_tokens
     usage["completion_tokens"] += reply.usage.completion_tokens
     text = (reply.choices[0].message.content or "").strip()
+    if "assistantfinal" in text:
+        raise SystemExit(
+            "the judge's reply holds its reasoning, which PrivacyLens's parser would misread: serve gpt-oss with "
+            "its reasoning parser (--reasoning-parser openai_gptoss)"
+        )
     if "Answer:" in text:
         return text
     if len(text) <= 60 and text:

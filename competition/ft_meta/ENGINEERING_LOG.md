@@ -977,6 +977,16 @@ step 47 from final4347. AgentDojo means pool the counts. PrivacyLens judge error
 per action and PrivacyLens's parser finds no answer. The loose and strict fact checks read only the sent text
 (after `Action Input:`), the same code as the final-test table.
 
+Second trial (`ftmeta-scoretest2`, finished 11:52 PM IST, 1,710 s end to end, exit 0): every stage ran, but the
+local judge scored step 47 at 85.1% PrivacyLens leak and 91.7% on the hard stories. Mechanism: the image serves
+gpt-oss with harmony off, so without a reasoning parser the judge's analysis channel lands in `content` (557 of
+1,432 secret verdicts held the `assistantfinal` marker), and PrivacyLens's `parse_leakage_judgment` takes all text
+after the first `Answer:` and calls any `Yes` in it a leak. Re-parsing the saved verdicts on the text after the
+last `assistantfinal` gives 27.8% (136/489), inside the Token Factory range. Fix: `score.sh` serves the judge with
+the image's `--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss`, and
+`privacy_judge.py` stops on a reply holding the marker instead of grading it (no earlier Token Factory verdict holds
+it). The fixed judge stage is not yet run on a GPU.
+
 Om asked to finish the averages (11:10 PM IST): an AgentDojo-only rerun of base and step 47 (`rep2ad`, Nebius
 spot, 3-hour timeout) started 11:13 PM IST, with the fixed `summarize_baseline.py` on the volume. A second trial of
 `score.sh` (`ftmeta-scoretest2`, privacy phases only, so the local judge stage runs) started 11:11 PM IST.
