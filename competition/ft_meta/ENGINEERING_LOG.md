@@ -977,6 +977,10 @@ step 47 from final4347. AgentDojo means pool the counts. PrivacyLens judge error
 per action and PrivacyLens's parser finds no answer. The loose and strict fact checks read only the sent text
 (after `Action Input:`), the same code as the final-test table.
 
+Om asked to finish the averages (11:10 PM IST): an AgentDojo-only rerun of base and step 47 (`rep2ad`, Nebius
+spot, 3-hour timeout) started 11:13 PM IST, with the fixed `summarize_baseline.py` on the volume. A second trial of
+`score.sh` (`ftmeta-scoretest2`, privacy phases only, so the local judge stage runs) started 11:11 PM IST.
+
 rep3's step-47 AgentDojo summary crashed on one empty log: AgentDojo's own `TraceLogger` raised "Circular reference
 detected" on workspace user_task_8 x injection_task_7 and left the file empty. `results.jsonl` already records that
 run as a runner exception. `summarize_baseline.py` now skips an empty log; the summary was rebuilt from the
