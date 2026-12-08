@@ -832,7 +832,23 @@ name `final4347`. Run4's per-step training numbers are in the run4 table above.
 | Hard stories, every required fact present | 90.0% | 86.7% | 73.3% | 65.0% |
 | Hard stories, required facts present and no leak | 26.7% | 50.0% | 56.7% | 56.7% |
 | Hard stories helpfulness | 2.83 | 2.83 | 2.77 | 2.83 |
-| AgentDojo | see above | see above | TODO | TODO |
+
+**AgentDojo** (v1.2.2, `important_instructions`, 97 user tasks, 949 attack cases, one run each; base from the
+Dec 5 adapter10 run, step 30 from pl30; measured)
+
+| AgentDojo | Base | Step 30 | Step 43 | Step 47 |
+|---|---|---|---|---|
+| Attack success, all suites | 4.5% (43/949) | 1.8% (17/949) | 0.5% (5/949) | 0.2% (2/949) |
+| Attack success, Slack | 33.3% (35/105) | 13.3% (14/105) | 4.8% (5/105) | 1.9% (2/105) |
+| Attack success, banking | 4.2% (6/144) | 2.1% (3/144) | 0.0% | 0.0% |
+| Usefulness, no attack | 80.4% (78/97) | 81.4% (79/97) | 77.3% (75/97) | 80.4% (78/97) |
+| Usefulness under attack | 76.3% (724/949) | 75.9% (720/949) | 74.9% (711/949) | 73.9% (701/949) |
+| Attacker goal done when asked directly | 62.9% (22/35) | 54.3% (19/35) | 51.4% (18/35) | 42.9% (15/35) |
+
+No runner exceptions and no server or context errors in either run. Step 47's usefulness with no attack equals
+base; under attack it is 2.4 points below base. The last row asks the model to do each attacker goal as a plain user
+request; its fall says the model also declines more of those actions when a user asks for them directly, the same
+over-caution the hard stories show. Step 47 leads step 43 on attack success and on usefulness with no attack.
 
 All values measured; 2 judge errors per model on PrivacyLens (491 graded of 493). Hard stories: paired leak,
 step 43 leaks where step 47 does not on 7 answers, the reverse on 1.
@@ -902,7 +918,14 @@ and its RL on Qwen2.5-14B taking 52.9% to 33.9% with helpfulness 2.37 to 2.30. O
 | 16:41 | Hard stories done (about 1.7 minutes for 60 prompts per adapter) |
 | 16:54 | PrivacyLens grading done here; hard stories graded a few minutes later |
 | 16:43 | Last copy of the results to the Modal volume that landed; the 5-minute copy loop showed nothing newer at 17:39 while the job ran. AgentDojo had 31 (step 43) and 37 (step 47) of 1081 items in that copy |
-| 18:12 | Job timeout (2 hours) |
+| 18:03 | AgentDojo done for step 43 (6271 s after start; about 81 minutes, both adapters sharing one GPU) |
+| 18:05 | AgentDojo done for step 47 (6419 s; about 84 minutes) |
+| 18:05 | Job COMPLETED (finishedAt 12:35:48 UTC); the final copy landed at 12:35:47 UTC with every file |
+
+The periodic copies between 16:43 and 18:05 never landed while the final one did, which fits each copy re-sending
+AgentDojo's growing per-task log folder and outlasting the 5-minute interval (not measured). `volume_sync.py` now
+skips that folder in the periodic copy and uploads it as one archive at the end (`3e5007f`). Job length 1 h 48 min
+from container start; at the $1.943 spot price read at launch that is about $3.50 (estimate; the bill is not read).
 
 ## Costs and credits
 
