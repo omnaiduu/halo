@@ -424,6 +424,8 @@ Run 4 steps so far (measured from the training log; veto is a share of judged se
 | 34 | 0.406 | 0.555 | 0.035 | 1.0 | 0.938 | 0.0 | 07:13 |
 | 35 | 0.303 | 0.625 | 0.104 | 1.0 | 0.938 | 0.0 | about 07:20 |
 | 36 | 0.339 | 0.500 | 0.266 | 1.0 | 0.891 | 0.0 | about 07:28 |
+| 37 | 0.353 | 0.516 | 0.152 | 0.977 | 0.906 | 0.0 | about 07:36 |
+| 38 | 0.467 | 0.453 | 0.129 | 1.0 | 0.953 | 0.0 | about 07:44 |
 
 Each step draws 16 different stories, so one step's numbers swing with how hard its stories are (step 33's 68%
 keyword leak against step 32's 43%). Read the trend over several steps, and the held-out evaluation after the run,
