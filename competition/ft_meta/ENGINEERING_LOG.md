@@ -516,6 +516,22 @@ billing per second and containers that start in seconds. Others with interruptib
 $1.32 (median about $3), Lium spot about $1.98, CoreWeave preemptible about $2.58; AWS and Google spot H200s come only
 as 8-GPU nodes (about $3.20 to $3.60 a GPU-hour). Third-party trackers, not provider quotes.
 
+Nebius preemptible H200 price history, Nov 9 to Dec 8 2026, hourly averages from the billing API
+(`/billing/v1alpha1/spot-price/list-series`, measured, 697 hours each):
+
+| Region | Min | Median | Mean | Max | Hours above $2.50 | Cheapest hours (UTC, median) | Dearest hours |
+|---|---|---|---|---|---|---|---|
+| eu-north1 (our project) | 0.79 | 1.70 | 1.77 | 5.34 | 8% | 09 to 16, about 1.50 to 1.58 | 23 to 00, 1.94 to 2.10 |
+| eu-north2 | 0.79 | 0.84 | 1.00 | 2.60 | 0% | flat, 0.79 to 0.90 all day | flat |
+| eu-west1 | 0.79 | 1.55 | 1.69 | 5.40 | 8% | 14 to 16, about 1.27 | 01 to 02, 05, about 1.85 |
+| us-central1 | 0.79 | 1.60 | 1.80 | 5.75 | 11% | 13 to 17, about 1.35 to 1.45 | 20 to 23, about 1.85 to 1.89 |
+
+The hour-of-day pattern is mild (about 25% between the cheapest and dearest hours) next to day-to-day swings:
+eu-north1's daily median ran from 0.87 (Nov 11) to 3.88 (Nov 19), with Nov 13 to 19 expensive in three regions at once.
+Weekends were cheaper in eu-west1 and us-central1 (Sunday medians 1.10 and 0.97). Four weeks give four samples of each
+weekday, so the weekday pattern is weak evidence. eu-north2 was the cheapest region by far (median $0.84), but the
+project's quotas list H200 only for eu-north1, and a job in eu-north2 would need a project there.
+
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
 - Nebius Token Factory: $22.40 at 06:56, $21.94 at 07:15 (−$0.46 in 19 minutes, about two and a half steps), so the
