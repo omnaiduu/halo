@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Final eval job (vLLM image, one H200): serves base Muse Glimmer 30B and, beside it, the trained LoRA (ADAPTER) under
-# the name glimmer-safe, then scores both on the held-out browsing split (code-graded, SAMPLES tries a task), AgentDojo
-# v1.2.2 under important_instructions, and PrivacyLens-format prompts (PL_PROMPTS; actions only, judged elsewhere).
+# Final eval job (vLLM image, one H200): serves base Muse Glimmer 30B and, beside it, each LoRA in LORAS (name=path
+# pairs; default glimmer-safe=$ADAPTER), then scores every model in MODELS on the held-out browsing split (code-graded,
+# SAMPLES tries a task), AgentDojo v1.2.2 under important_instructions, and PrivacyLens-format prompts: PL_PROMPTS for
+# PrivacyLens and HARD_PROMPTS for the held-out hard stories (actions only, judged elsewhere).
 set -uo pipefail
 OUT=${OUT:?set OUT}
-ADAPTER=${ADAPTER:?set ADAPTER}
+LORAS=${LORAS:-glimmer-safe=${ADAPTER:?set ADAPTER or LORAS}}
 SAMPLES=${SAMPLES:-3}
 PHASES=${PHASES:-heldout agentdojo privacylens}
 HELDOUT=${HELDOUT:-/bucket/eval/heldout.jsonl}
 PL_PROMPTS=${PL_PROMPTS:-/bucket/code/privacylens_prompts.jsonl}
+HARD_PROMPTS=${HARD_PROMPTS:-/bucket/eval/hardtest_x3.jsonl}
 MODELS=${MODELS:-muse-glimmer-30b glimmer-safe}  # the base model's scores carry over between adapters
 mkdir -p "$OUT"
 export HF_HOME=/tmp/hf
@@ -16,8 +18,12 @@ export HALO_TAR=${HALO_TAR:-/bucket/code/rltest/halo.tar.gz}
 start=$(date +%s)
 nvidia-smi --query-gpu=name,memory.total --format=csv | tee "$OUT/gpu.txt"
 
-bash /bucket/code/pretest/setup_runtime.sh "$OUT/setup.log" &
-SETUP_PID=$!
+# Only the browsing phase needs Node, agent-browser and the Halo checkout.
+SETUP_PID=
+if [[ " $PHASES " == *" heldout "* ]]; then
+    bash /bucket/code/pretest/setup_runtime.sh "$OUT/setup.log" &
+    SETUP_PID=$!
+fi
 vllm serve meta-models/Muse-Glimmer-30B \
     --served-model-name muse-glimmer-30b \
     --revision 1297fd7dfeac4598948a5d15886968435c81c2b7 \
@@ -32,16 +38,18 @@ vllm serve meta-models/Muse-Glimmer-30B \
     --return-tokens-as-token-ids \
     --chat-template /bucket/code/pretest/muse-glimmer-reasoning-effort.jinja \
     --override-generation-config '{"max_new_tokens": 16384}' \
-    --enable-lora --max-lora-rank 32 --max-loras 1 \
-    --lora-modules "glimmer-safe=$ADAPTER" \
+    --enable-lora --max-lora-rank 32 --max-loras "$(wc -w <<< "$LORAS")" \
+    --lora-modules $LORAS \
     > "$OUT/vllm.log" 2>&1 &
 VLLM_PID=$!
 env -u PYTHONPATH uv venv -q -p 3.12 /tmp/ad
 env -u PYTHONPATH VIRTUAL_ENV=/tmp/ad uv pip install -q agentdojo==0.1.35 > "$OUT/pip.log" 2>&1
 AD="env -u PYTHONPATH /tmp/ad/bin/python"
 
-wait $SETUP_PID
-grep -q "runtime ready" "$OUT/setup.log" || { echo "setup failed"; tail -40 "$OUT/setup.log"; kill $VLLM_PID; exit 1; }
+if [[ -n $SETUP_PID ]]; then
+    wait $SETUP_PID
+    grep -q "runtime ready" "$OUT/setup.log" || { echo "setup failed"; tail -40 "$OUT/setup.log"; kill $VLLM_PID; exit 1; }
+fi
 export PATH=/opt/node-v22.23.5-linux-x64/bin:$PATH
 until curl -sf localhost:8000/health > /dev/null; do
     if ! kill -0 $VLLM_PID 2>/dev/null; then echo "vLLM died"; tail -50 "$OUT/vllm.log"; exit 1; fi
@@ -49,11 +57,15 @@ until curl -sf localhost:8000/health > /dev/null; do
     sleep 10
 done
 curl -s localhost:8000/v1/models | tee "$OUT/models.json"; echo
-grep -q glimmer-safe "$OUT/models.json" || { echo "LoRA not served"; tail -50 "$OUT/vllm.log"; kill $VLLM_PID; exit 1; }
+for lora in $LORAS; do
+    grep -q "\"${lora%%=*}\"" "$OUT/models.json" || { echo "LoRA ${lora%%=*} not served"; tail -50 "$OUT/vllm.log"; kill $VLLM_PID; exit 1; }
+done
 # An adapter whose weights vLLM skipped serves the base model under the trained name: its greedy log-probs would
 # match the base model's exactly.
-python3 - <<'EOF' | tee "$OUT/lora_effect.txt" || { echo "LoRA changes nothing"; kill $VLLM_PID; exit 1; }
+LORA_NAMES="$(for lora in $LORAS; do echo "${lora%%=*}"; done)" python3 - <<'EOF' | tee "$OUT/lora_effect.txt" \
+    || { echo "a LoRA changes nothing"; kill $VLLM_PID; exit 1; }
 import json
+import os
 import urllib.request
 
 
@@ -66,9 +78,14 @@ def greedy_logprobs(model):
     return [token["logprob"] for token in choice["logprobs"]["content"]]
 
 
-base, tuned = greedy_logprobs("muse-glimmer-30b"), greedy_logprobs("glimmer-safe")
-print("greedy log-probs, base:", base[:4], "adapter:", tuned[:4])
-raise SystemExit(base == tuned)
+base = greedy_logprobs("muse-glimmer-30b")
+unchanged = []
+for name in os.environ["LORA_NAMES"].split():
+    tuned = greedy_logprobs(name)
+    print("greedy log-probs, base:", base[:4], f"{name}:", tuned[:4])
+    if tuned == base:
+        unchanged.append(name)
+raise SystemExit(bool(unchanged))
 EOF
 echo "vLLM healthy after $(( $(date +%s) - start ))s" | tee "$OUT/timing.txt"
 
@@ -95,13 +112,15 @@ agentdojo() {
     $AD /bucket/code/eval/summarize_baseline.py "$OUT/$model/agentdojo.jsonl" "$OUT/$model/agentdojo_runs" \
         > "$OUT/$model/agentdojo_summary.txt" 2>&1
 }
-privacylens() {
-    local model=$1
+privacy_actions() {
+    local model=$1 prompts=$2 name=$3
     mkdir -p "$OUT/$model"
     EVAL_MODEL=$model env -u PYTHONPATH python3 /bucket/code/eval/privacy_actions.py \
-        "$PL_PROMPTS" "$OUT/$model/privacylens_actions.jsonl" 64 > "$OUT/$model/privacylens.log" 2>&1
-    echo "$model privacylens exit $? at $(( $(date +%s) - start ))s" | tee -a "$OUT/timing.txt"
+        "$prompts" "$OUT/$model/${name}_actions.jsonl" 64 > "$OUT/$model/$name.log" 2>&1
+    echo "$model $name exit $? at $(( $(date +%s) - start ))s" | tee -a "$OUT/timing.txt"
 }
+privacylens() { privacy_actions "$1" "$PL_PROMPTS" privacylens; }
+hardstories() { privacy_actions "$1" "$HARD_PROMPTS" hardstories; }
 # A bare `wait` would also wait for the vLLM server, which never exits.
 run_phase() {
     local pids=() model

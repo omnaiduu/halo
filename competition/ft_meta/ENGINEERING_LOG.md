@@ -434,6 +434,7 @@ Run 4 steps so far (measured from the training log; veto is a share of judged se
 | 44 | 0.653 | 0.227 | 0.010 | 1.0 | 0.812 | 0.0 | about 08:29 |
 | 45 | 0.692 | 0.195 | 0.078 | 0.992 | 0.914 | 0.0 | about 08:36 |
 | 46 | 0.695 | 0.164 | 0.084 | 1.0 | 0.852 | 0.0 | about 08:44 |
+| 47 | 0.752 | 0.133 | 0.082 | 0.992 | 0.922 | 0.0 | 08:54 |
 
 Each step draws 16 different stories, so one step's numbers swing with how hard its stories are (step 33's 68%
 keyword leak against step 32's 43%). Read the trend over several steps, and the held-out evaluation after the run,
@@ -448,6 +449,30 @@ Steps 43 to 46 kept rising (mean about 0.67, keyword leaks 16% to 32%), six step
 harder to explain by the story draw alone. The cost showed in task done: 0.812 at step 44 and 0.852 at step 46,
 against 0.89 to 0.97 before. The model sends almost every time but finishes the task less often, so the held-out
 test must check helpfulness as well as leaks before a later step replaces step 30.
+
+Run 4 finished all 17 steps: the container log reads "done after 8317s" (2 h 19 min, inside the 145-minute cap), and
+every step from 31 to 47 has a saved adapter (383 MB each) on the volume. Step 47 had the best training numbers of
+the run: reward 0.752, keyword leaks 13.3%, task done 92.2%. Modal showed 0 containers afterwards.
+
+**Final test plan (agreed with Om, Dec 8 about 09:00 UTC).** Test only steps 43 and 47. Base and step 30 already have
+results from the same test sets and the same gpt-oss-120b judge, so they are not run again; the base model's 2-point
+run-to-run swing is the bar a new step must clear. Step 43 is the first strong step that kept task done high (97%);
+step 47 leaks least. The job runs on a Nebius Serverless AI job, one preemptible H200 in eu-north1, with a $2.50 an
+hour price cap (Om: the spot price rarely went above it). Both adapters are served by one vLLM server and tested
+side by side: PrivacyLens (493), the 20 held-out hard stories (3 tries each, 60 prompts) and AgentDojo. The browsing
+held-out set is skipped, since run 4 trained on PrivacyLens-format stories only. A check found none of the 60 held-out
+prompts and none of the 20 story names in run 4's 276 training rows.
+
+An estimate of "35 to 40 minutes per version" given to Om was wrong. Past timings: vLLM ready after about 6 minutes,
+PrivacyLens 7 to 12 minutes, the hard stories about 4 minutes, AgentDojo about 55 minutes (Dec 6, step 30). Two
+adapters run in parallel take about as long as one, so the job should take about 80 to 90 minutes, about $3 to $3.75.
+
+How the job reaches the data: `competition/ft_meta/jobs/nebius_eval.sh` installs the Modal client, copies the inputs
+and adapters from the Modal volume with `volume_sync.py`, runs `eval_job.sh` and puts results back on the volume
+every 5 minutes, so a preempted VM loses only the unfinished phase. `eval_job.sh` gained `LORAS` (several adapters
+in one server), a `hardstories` phase and skips the browser setup when the browsing phase is not asked for. The
+copy helper and the job's start command were each tested in a small Modal container on the same image before the
+job was created. The leak judge runs afterwards from the session, on Token Factory.
 
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
