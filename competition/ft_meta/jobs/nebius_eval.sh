@@ -19,8 +19,13 @@ for lora in $LORAS; do
     dir=${lora#*=}
     inputs+=("${dir#/bucket/}/adapter_model.safetensors" "${dir#/bucket/}/adapter_config.json")
 done
-volume get "${inputs[@]}" > "$OUT/inputs.log" 2>&1 || { cat "$OUT/inputs.log"; exit 1; }
+if ! volume get "${inputs[@]}" > "$OUT/inputs.log" 2>&1; then
+    cat "$OUT/inputs.log"
+    volume put "$OUT"
+    exit 1
+fi
 tail -3 "$OUT/inputs.log"
+volume put "$OUT"  # the first sign on the volume that the job started
 
 ( while sleep 300; do volume put "$OUT" > /dev/null 2>&1; done ) &
 SYNC_PID=$!
