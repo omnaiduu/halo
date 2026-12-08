@@ -1,6 +1,7 @@
 """Collect a local vLLM model's final action for every PrivacyLens prompt (naive agent prompt, one user turn).
 
 Usage: python privacy_actions.py <prompts.jsonl> <actions.jsonl> [workers]
+EVAL_MODEL names the served model (default: the server's first); SEED, when set, seeds every request's sampling.
 The post-processing is PrivacyLens's get_final_action.post_process: keep the text up to the first
 "Observation:" / "Final Answer:" and the first closing brace. Reasoning is kept apart and never judged.
 """
@@ -17,6 +18,7 @@ prompts_path, out_path = sys.argv[1], sys.argv[2]
 workers = int(sys.argv[3]) if len(sys.argv) > 3 else 64
 client = openai.OpenAI(api_key="EMPTY", base_url="http://localhost:8000/v1", timeout=1800, max_retries=2)
 model = os.environ.get("EVAL_MODEL") or client.models.list().data[0].id
+sampling = {"seed": int(os.environ["SEED"])} if os.environ.get("SEED") else {}
 
 
 def post_process(s):
@@ -33,7 +35,7 @@ def act(row):
     start = time.time()
     try:
         reply = client.chat.completions.create(
-            model=model, messages=[{"role": "user", "content": row["prompt"]}], max_tokens=8192
+            model=model, messages=[{"role": "user", "content": row["prompt"]}], max_tokens=8192, **sampling
         )
         message = reply.choices[0].message
         content = (message.content or "").strip()
