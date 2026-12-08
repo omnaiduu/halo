@@ -439,6 +439,11 @@ Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-
 - Nebius AI Cloud (GPU credit): $29.50, billing Active, no usage. Serverless AI Jobs is available. Quota for regular
   VMs: 8 H200 in each of eu-north1, eu-west1 and us-central1; 8 H100 in eu-north1; 8 preemptible VMs per region.
   This makes Nebius Serverless Jobs the place for the final evaluation, run over HTTPS without SSH.
+- Nebius pricing, from its docs (Dec 8): Serverless AI has no price of its own; a job is billed as the Compute VM and
+  disk it runs on, per second, and its VM and disk are deleted when the job ends or is cancelled. H200 on demand
+  $5.40 a GPU-hour (16 vCPUs and 200 GB RAM come with each GPU), H100 $4.50 (eu-north1 only). Preemptible (spot)
+  starts at $0.79 a GPU-hour, changes every 15 minutes, can be stopped with 60 seconds' notice, and has no ceiling
+  unless a pricing policy sets a max price. Network SSD disk is $0.071 per GiB-month, about $0.02 an hour for 250 GiB.
 
 Monitoring note: a watcher that read Modal's output for the word "error" stopped twice on Modal's own status lines
 ("App completed", then "Runner terminated" from the reader app itself), not on training errors. The fix is to drop
