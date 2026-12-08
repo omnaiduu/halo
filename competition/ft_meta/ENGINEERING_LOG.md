@@ -489,6 +489,22 @@ Options checked before creating the job (Nebius docs, read Dec 8 about 10:15 UTC
   12-hour access token. The private key never leaves the session.
 - **On-demand H200** ($5.40 an hour) avoids preemption but costs about $8 for the job against about $3 on spot.
 
+Setting up the Nebius API (Dec 8, 10:15 to 10:41 UTC):
+
+- Om made the service account `ftmeta-eval-bot` (editors group), uploaded the session's public key (expires Dec 15),
+  put a dedicated Modal token in a SecretStash secret and made the pricing policy `h200-max-2-50` (preemptible
+  `gpu-h200-sxm`, eu-north1, max $2.50 a GPU-hour). A browser agent may not attach a `.pem` file or type tokens, so
+  Om did those steps by hand. The console shows the key ID only on the key's row and the policy ID without its
+  `pricingpolicy-` prefix; the API listing gives the full ID.
+- Nebius's token endpoint sits behind Cloudflare, which refuses Python's default client (error 1010). The token
+  is fetched with curl, as Nebius's own docs do; the JWT is signed in Python.
+- The job API has a `dryRun` flag that validates a job without creating it. The first dry run failed: the project had
+  no network or subnet in eu-north1 at all. The session created `default-network` and `default-subnet` (free), and
+  the second dry run passed.
+- Spot price for a preemptible H200 in eu-north1, read from the API at 10:35 UTC: $1.943 a GPU-hour.
+- The job injects `nebius_eval.sh` and `volume_sync.py` as files (each under 64 KiB) instead of fetching them, so
+  the start command is just `bash /mnt/files/nebius_eval.sh` with no shell quoting.
+
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
 - Nebius Token Factory: $22.40 at 06:56, $21.94 at 07:15 (−$0.46 in 19 minutes, about two and a half steps), so the
