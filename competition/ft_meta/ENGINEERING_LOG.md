@@ -505,6 +505,17 @@ Setting up the Nebius API (Dec 8, 10:15 to 10:41 UTC):
 - The job injects `nebius_eval.sh` and `volume_sync.py` as files (each under 64 KiB) instead of fetching them, so
   the start command is just `bash /mnt/files/nebius_eval.sh` with no shell quoting.
 
+The final-test job `aijob-e00nkpz20kkq7zfcty` was created at 10:42 UTC; its container started at 10:47 and had
+both adapters (383 MB each) and the inputs from the Modal volume within a minute.
+
+Why a spot H200 was this cheap (read Dec 8 from provider pages and price trackers): a preemptible VM sells capacity
+nobody has reserved, and the provider takes it back with 60 seconds' notice when a full-price customer needs it, so
+the price floats with demand (Nebius: from $0.79, $1.94 at launch, against $5.40 on demand). Modal has no spot tier
+for GPUs: one H200 rate, $0.001386 a second (about $4.99 an hour, raised on Dec 7, 2026), plus CPU and memory, with
+billing per second and containers that start in seconds. Others with interruptible H200s: Vast.ai bids from about
+$1.32 (median about $3), Lium spot about $1.98, CoreWeave preemptible about $2.58; AWS and Google spot H200s come only
+as 8-GPU nodes (about $3.20 to $3.60 a GPU-hour). Third-party trackers, not provider quotes.
+
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
 - Nebius Token Factory: $22.40 at 06:56, $21.94 at 07:15 (−$0.46 in 19 minutes, about two and a half steps), so the
