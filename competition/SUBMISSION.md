@@ -7,7 +7,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: ft-meta
 - Model: meta-models/Muse-Glimmer-30B
-- Best-use tracks: <!-- to confirm with Om: modal, baseten, nebius, openrouter, white-circle -->
+- Best-use tracks: modal, nebius, baseten, openrouter, white-circle
 - Team lead: @omnaiduu
 - Branch of the public fork that holds the final code: ft-meta
 
@@ -53,7 +53,11 @@ trainer and vLLM server in one 2-GPU container. Full notes: `competition/ft_meta
 
 ## What it builds on
 
-<!-- to confirm with Om; the same entries as builds_on -->
+- [PrivacyLens](https://arxiv.org/abs/2409.00138) (Shao et al., NeurIPS 2024): the benchmark, its naive agent
+  prompt format used for the training prompts, and its judge prompts.
+- [AgentDojo](https://arxiv.org/abs/2406.13352) (Debenedetti et al., NeurIPS 2024): the prompt-injection benchmark.
+- [Contextual Integrity in LLMs via Reasoning and Reinforcement Learning](https://arxiv.org/abs/2506.04245)
+  (Lan et al., NeurIPS 2025): training on model-written contextual-integrity tasks with GRPO.
 
 ## Limits
 
