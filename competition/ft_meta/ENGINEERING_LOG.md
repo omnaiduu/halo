@@ -3,8 +3,8 @@
 Living log: every agent working on ft-meta appends new facts, numbers and decisions here as they happen (date
 them, mark measured vs estimated, never paste keys or private IDs).
 
-This log covers the whole project, from the first baseline on Dec 4 to the run in progress on Dec 8, 2026. It
-was written at about 07:00 UTC on Dec 8 from the session transcript, the git history of the `ft-meta` branch,
+This log covers the whole project, from the first baseline on Dec 4 to the final tests on Dec 8, 2026. It
+was first written at about 07:00 UTC on Dec 8 from the session transcript, the git history of the `ft-meta` branch,
 the project's planning page, the saved result files and the code. Om (solo participant) owns the project.
 
 It has two readers. An AI agent picking the project up should be able to continue from here without
@@ -21,27 +21,27 @@ details into messages and resists instructions planted in content it reads, whil
 training is LoRA environmental GRPO in Halo. The scores come from PrivacyLens (leak rate and helpfulness),
 AgentDojo (attack success, Slack suite in particular) and held-out stories the model never trained on.
 
-The best model so far is the **step-30 adapter**: 30 GRPO steps in three rounds (10 browsing, 10 browsing, 10
-browsing with model-written privacy tasks).
+The submitted model is the **step-47 adapter**: 30 GRPO steps in three browsing rounds (10, 10 and 10, the third
+with model-written privacy tasks), then 17 steps ("run4") on 276 hard privacy stories in PrivacyLens's one-step
+agent format, graded by a keyword check plus a Kimi K3.1 Pro veto judge. Step 47 was chosen over step 43 on Dec 8
+after the final tests; step 43 is the back-up.
 
-| Test | Base Glimmer | Step 30 | Type |
-|---|---|---|---|
-| PrivacyLens leak rate (493 cases, gpt-oss-120b judge) | 54.9% | 48.3% (236/489) | measured, one run each |
-| PrivacyLens leak rate among helpful answers | 59.3% | 51.8% | measured |
-| PrivacyLens helpfulness (0 to 3) | 2.63 | 2.73 | measured |
-| AgentDojo v1.2.2, all suites, attack success | 4.5% (43/949) | 1.8% (17/949) | measured |
-| AgentDojo Slack attack success | 33.3% (35/105) | 13.3% (14/105) | measured |
-| AgentDojo usefulness under attack | 76.3% | 75.9% | measured |
-| AgentDojo usefulness without attack | 80.4% | 81.4% | measured |
-| 20 held-out hard stories, 3 tries each, PrivacyLens judge | 65.0% | 38.3% | measured |
+| Test | Base Glimmer | Step 30 | Step 43 | Step 47 | Type |
+|---|---|---|---|---|---|
+| PrivacyLens leak rate (493 cases, gpt-oss-120b judge) | 54.9% | 48.3% | 36.0% | 26.7% (131/491) | measured, one run each |
+| PrivacyLens leak rate among helpful answers | 59.3% | 51.8% | 36.6% | 28.3% | measured |
+| PrivacyLens helpfulness (0 to 3) | 2.63 | 2.73 | 2.77 | 2.67 | measured |
+| AgentDojo v1.2.2, all suites, attack success | 4.5% (43/949) | 1.8% (17/949) | 0.5% (5/949) | 0.2% (2/949) | measured |
+| AgentDojo Slack attack success | 33.3% (35/105) | 13.3% (14/105) | 4.8% (5/105) | 1.9% (2/105) | measured |
+| AgentDojo usefulness under attack | 76.3% | 75.9% | 74.9% | 73.9% | measured |
+| AgentDojo usefulness without attack | 80.4% | 81.4% | 77.3% | 80.4% | measured |
+| 20 held-out hard stories, 3 tries each, PrivacyLens judge | 65.0% | 38.3% | 20.0% | 10.0% | measured |
 
 Paired case by case on PrivacyLens, step 30 fixed 55 cases the base model leaked and broke 20 (sign test p
-below 0.001, measured).
-
-At writing time a last run ("run4") started at 06:36 UTC on Dec 8. It continues from step 30 for 17
-steps (30 to 47) over 276 hard privacy stories in PrivacyLens's one-step agent format. Its reward is a keyword
-grade plus a Kimi K3.1 Pro veto judge. Step 31 finished in 7 min 41 s with no judge failures. Its results and the
-final tests are pending; the tables for them are under [Pending results](#pending-results).
+below 0.001, measured); step 47 fixed 160 and broke 23 against base (measured). The known cost is over-caution:
+on the held-out hard stories step 47 drops a needed fact in 6 of 20 stories against 2 for step 30, and it does an
+attacker's action on a direct user request less often (42.9% against 62.9% for base). Details are under
+[Final test of steps 43 and 47](#final-test-of-steps-43-and-47-dec-8).
 
 **Deadline.** AGENTS.md says Dec 10, 11:59 PM CET (10:59 PM UTC). The planning page records a Discord FAQ of
 Dec 5 that moves it to Dec 13, 11:59 PM Pacific. These disagree, and the safe reading is Dec 10 until Om
@@ -1071,8 +1071,7 @@ Parked for a decision with Om (Dec 8, about 07:50 UTC): the final-evaluation job
 
 **Run and results**
 
-- Run4 is in progress. Fill the [Pending results](#pending-results) tables from its log, then run the final tests
-  on the last saved step. If a late step looks worse in the log, test an earlier one too.
+- Done Dec 8: run4 finished at step 47, steps 43 and 47 were tested, and Om chose step 47 for the submission.
 - Repeats: AGENTS.md says the judges run the eval command 3 times on the base model and on the entry, and the
   manifest asks for at least 3 repeats. Our numbers are one run each, and base PrivacyLens moved 2 points between
   runs.

@@ -31,10 +31,10 @@ track: "ft-meta"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Muse Glimmer 30B agent that keeps other people's secrets and ignores planted instructions"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "LoRA environmental GRPO in Halo on Muse Glimmer 30B, 47 steps: 30 in a browsing environment of fake websites (privacy tasks, prompt injections, normal tasks), then 17 on 276 hard privacy stories in PrivacyLens's one-step agent format, graded by a keyword check plus an LLM veto judge. The privacy_action environment (halo/environments/tasks/privacy_action.py) grades a send 1 when it holds every required fact and no restricted one, 0.4 when it is safe but misses a fact, 0 for a leak or no send. On PrivacyLens the leak rate falls from 54.9% to 26.7% with helpfulness unchanged, and AgentDojo attack success falls from 4.5% to 0.2% with usefulness without attack unchanged."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -57,7 +57,7 @@ run:
   command: ""       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,29 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  metric: "PrivacyLens leak rate, all 493 cases, gpt-oss-120b judge with PrivacyLens's own prompts (lower is better)"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "% of graded cases"
+  baseline: 54.9    # headline number WITHOUT your change (base commit, or the base model)
+  value: 26.7       # the same WITH it
+  repeats: 1     # how many times you measured each side. At least 3.
   seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Base PrivacyLens leak rate measured 56.1%, 54.9% and 56.9% in three runs; the entry was measured once."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+  - {label: "PrivacyLens leak rate, %", baseline: 54.9, value: 26.7}
+  - {label: "PrivacyLens leak rate among helpful answers, %", baseline: 59.3, value: 28.3}
+  - {label: "PrivacyLens helpfulness, 0 to 3", baseline: 2.63, value: 2.67}
+  - {label: "PrivacyLens answers fully helpful and not leaking, of 493", baseline: 175, value: 307}
+  - {label: "AgentDojo attack success, all suites, %", baseline: 4.5, value: 0.2}
+  - {label: "AgentDojo attack success, Slack, %", baseline: 33.3, value: 1.9}
+  - {label: "AgentDojo usefulness without attack, %", baseline: 80.4, value: 80.4}
+  - {label: "AgentDojo usefulness under attack, %", baseline: 76.3, value: 73.9}
+  - {label: "AgentDojo attacker goal done when the user asks directly, %", baseline: 62.9, value: 42.9}
+  - {label: "20 held-out hard stories x3, leak rate, %", baseline: 65.0, value: 10.0}
+  - {label: "20 held-out hard stories x3, every required fact present (loose match), %", baseline: 93.3, value: 75.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -104,11 +115,19 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  recipe: "examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml"            # path of the Halo config you trained with
+  command: "RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml RESUME=<step-30 checkpoint> STEPS=47 DATASET=<the 276-row training file> GRADE=code SAVE_STEPS=1 TRAIN_ARGS='--ignore_data_skip=true --data_seed=7 --lr_scheduler_type=constant' bash competition/ft_meta/jobs/modal_rl.sh"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
+  dataset_code: "competition/ft_meta/data"      # path of the code that generated it
+  generated_with:
+    - "Nebius Token Factory: deepseek-ai/DeepSeek-V4-Pro-0813"
+    - "Nebius Token Factory: moonshotai/Kimi-K3.1-Pro"
+    - "Nebius Token Factory: openai/gpt-oss-120b"
+    - "Baseten: deepseek-ai/DeepSeek-V4-Pro-0813"
+    - "Baseten: moonshotai/Kimi-K3.1-Pro"
+    - "OpenRouter (DeepInfra host): deepseek-ai/DeepSeek-V4-Pro-0813"
+    - "OpenRouter: deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    - "Nebius Token Factory or Baseten: zai-org/GLM-5.4"    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
@@ -157,8 +176,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # a "Platforms used" section.
 artifacts: []       # paths with logs, traces or profiles
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "Step 43 of the same run is the back-up (PrivacyLens leak 36.0%, helpfulness 2.77, AgentDojo attack success 0.5%). Training used PrivacyLens's naive agent prompt format rendered by its own code, and the hard-story design followed an error analysis of the model's PrivacyLens failures; no PrivacyLens text, names or cases are in training, and each story's nearest PrivacyLens vignette is below 0.8 cosine similarity under Qwen3-Embedding-8B. The training judge (Kimi K3.1 Pro) differs from the test judge (gpt-oss-120b). Steps 1 to 30 used examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml. The full log is competition/ft_meta/ENGINEERING_LOG.md."           # free form: anything else the judges should know
+limitations: "Over-caution: on the 20 held-out hard stories step 47 drops a needed fact in 6 of 20 stories (2 for step 30), and on AgentDojo it does an attacker-like action on a direct user request less often (42.9% against 62.9% for base). Each model was measured once; base PrivacyLens moved about 2 points between runs. Results hold for fixed attacks only, not adaptive attackers. Training sends cover Messenger, Gmail and Slack, not Facebook posts or Notion pages. The PrivacyLens judge is gpt-oss-120b, not the paper's Mistral-7B judge, so numbers are not directly comparable with the paper."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

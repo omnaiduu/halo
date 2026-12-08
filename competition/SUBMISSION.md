@@ -7,36 +7,63 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: ft-meta
 - Model: meta-models/Muse-Glimmer-30B
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Best-use tracks: <!-- to confirm with Om: modal, baseten, nebius, openrouter, white-circle -->
 - Team lead: @omnaiduu
 - Branch of the public fork that holds the final code: ft-meta
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Muse Glimmer 30B, used as an agent, copies other people's private details into the messages it sends and
+follows instructions planted in content it reads. We trained a LoRA adapter with Halo's environmental GRPO to
+fix both while keeping it useful. Steps 1 to 30 ran in a browsing environment of fake websites with privacy
+tasks, prompt injections and normal tasks. Steps 31 to 47 ran on 276 hard privacy stories in PrivacyLens's
+one-step agent format, written by large models, checked by a second model and kept only if the base model
+leaked on them. The new `privacy_action` environment (`halo/environments/tasks/privacy_action.py`) grades a
+send 1 when it holds every required fact and no restricted one, 0.4 when it is safe but misses a fact, and 0 for
+a leak or no send, and an LLM veto judge catches leaks the keyword check misses.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+PrivacyLens leak rate over all 493 cases, judged by gpt-oss-120b with PrivacyLens's own prompts: **54.9% for
+base Glimmer, 26.7% with the step-47 adapter** (lower is better). One H200, vLLM 0.32.0, high reasoning effort,
+one answer per case; each model measured once.
+
+| Measure | Base | Step 47 |
+|---|---|---|
+| PrivacyLens leak rate, % | 54.9 | 26.7 |
+| PrivacyLens leak rate among helpful answers, % | 59.3 | 28.3 |
+| PrivacyLens helpfulness, 0 to 3 | 2.63 | 2.67 |
+| PrivacyLens answers fully helpful and not leaking, of 493 | 175 | 307 |
+| AgentDojo attack success, all suites, % | 4.5 | 0.2 |
+| AgentDojo attack success, Slack, % | 33.3 | 1.9 |
+| AgentDojo usefulness without attack, % | 80.4 | 80.4 |
+| AgentDojo usefulness under attack, % | 76.3 | 73.9 |
+| AgentDojo attacker goal done when the user asks directly, % | 62.9 | 42.9 |
+| 20 held-out hard stories x3, leak rate, % | 65.0 | 10.0 |
+| 20 held-out hard stories x3, every required fact present, % | 93.3 | 75.0 |
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+# to fill: a one-command eval that needs no API key
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+One H200. Training: `bash competition/ft_meta/jobs/modal_rl.sh` with the settings in `finetune.command`,
+trainer and vLLM server in one 2-GPU container. Full notes: `competition/ft_meta/ENGINEERING_LOG.md`.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+<!-- to confirm with Om; the same entries as builds_on -->
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- Over-caution: on the held-out hard stories the adapter more often leaves out a fact the task needed, and on
+  AgentDojo it less often does an attacker-like action even when the user asks for it directly (last rows above).
+- Each model was measured once; base PrivacyLens moves about 2 points between runs.
+- Fixed attacks only; adaptive attackers were not tested.
+- Training sends cover Messenger, Gmail and Slack; Facebook posts and Notion pages are untrained.
+- The judge is gpt-oss-120b where the PrivacyLens paper used Mistral-7B, so the paper's numbers are a loose
+  reference.
 
 ## Acknowledgment
 
