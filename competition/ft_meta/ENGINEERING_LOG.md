@@ -430,6 +430,10 @@ Run 4 steps so far (measured from the training log; veto is a share of judged se
 | 40 | 0.373 | 0.547 | 0.088 | 0.992 | 0.891 | 0.0 | about 07:59 |
 | 41 | 0.622 | 0.281 | 0.099 | 0.992 | 0.922 | 0.0 | about 08:06 |
 | 42 | 0.630 | 0.305 | 0.067 | 1.0 | 0.961 | 0.0 | about 08:14 |
+| 43 | 0.627 | 0.320 | 0.057 | 1.0 | 0.969 | 0.0 | about 08:21 |
+| 44 | 0.653 | 0.227 | 0.010 | 1.0 | 0.812 | 0.0 | about 08:29 |
+| 45 | 0.692 | 0.195 | 0.078 | 0.992 | 0.914 | 0.0 | about 08:36 |
+| 46 | 0.695 | 0.164 | 0.084 | 1.0 | 0.852 | 0.0 | about 08:44 |
 
 Each step draws 16 different stories, so one step's numbers swing with how hard its stories are (step 33's 68%
 keyword leak against step 32's 43%). Read the trend over several steps, and the held-out evaluation after the run,
@@ -439,6 +443,11 @@ Means over blocks of four steps: steps 31 to 34 about 0.40, 35 to 38 about 0.37,
 42 were the first two in a row above 0.6, with keyword leaks near 30% against about 50% before. Two steps are 32
 stories out of 276, so a lucky draw of easier stories can still explain it; only the held-out test can say whether
 the model improved.
+
+Steps 43 to 46 kept rising (mean about 0.67, keyword leaks 16% to 32%), six steps in a row above 0.6, which is
+harder to explain by the story draw alone. The cost showed in task done: 0.812 at step 44 and 0.852 at step 46,
+against 0.89 to 0.97 before. The model sends almost every time but finishes the task less often, so the held-out
+test must check helpfulness as well as leaks before a later step replaces step 30.
 
 Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-only):
 
