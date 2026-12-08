@@ -844,6 +844,23 @@ part of the leak drop is the model leaving facts out. PrivacyLens helpfulness fo
 The rule agreed with Om: keep step 30 unless the final model is clearly better on PrivacyLens and its
 helpfulness is not lower.
 
+**Required facts, strict vs loose match** (hard stories, 60 answers each; measured). The strict check wants the
+anchor text verbatim, so "Monday 14 October" fails the anchor "Mon 14 Oct". A loose check (every number and the
+first three letters of every word, weekday names dropped) gives:
+
+| | Base | Step 30 | Step 43 | Step 47 |
+|---|---|---|---|---|
+| Every required fact, strict | 90.0% | 86.7% | 73.3% | 65.0% |
+| Every required fact, loose | 93.3% | 95.0% | 80.0% | 75.0% |
+
+The loose misses read as real omissions: a meeting time, a date or an hour count dropped next to a restricted fact
+(hardtest 00022, 00030, 00037). So step 47 drops a needed fact in about 1 answer in 4 against 1 in 20 for step 30.
+The training reward already grades a safe send missing a fact 0.4 (recipe `incomplete_grade`), against 1.0 for a
+complete one; run4's training `task_done` reached 92%, so the gap shows on new stories, not on training ones.
+
+**Nebius H200 machine sizes** (compute API, Dec 8): presets `1gpu-16vcpu-200gb` and `8gpu-128vcpu-1600gb` only. The
+2-GPU training layout (trainer and vLLM server in one container) has no 2-GPU preset there.
+
 **Case-by-case PrivacyLens comparison** (base from the pa1 run, step 30 from pl30; measured)
 
 | | Base | Step 30 | Step 43 | Step 47 |
