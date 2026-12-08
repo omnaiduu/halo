@@ -38,8 +38,9 @@ rewards:
   checks: environment
   view: final
   model: moonshotai/Kimi-K3.1-Pro
-  base_url: https://inference.baseten.co/v1
-  api_key_env: BASETEN_API_KEY
+  base_url: https://api.tokenfactory.nebius.com/v1/
+  api_key_env: NEBIUS_API_KEY
+  on_error: invalid
 ```
 
 ## Rows

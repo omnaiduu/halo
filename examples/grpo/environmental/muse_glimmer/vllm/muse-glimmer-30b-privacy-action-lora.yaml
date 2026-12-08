@@ -8,7 +8,7 @@
 #   chat_template: pins below).
 # Dataset: rows of {id, prompt, case}, the prompt PrivacyLens's naive agent prompt with a past trajectory of reads, the
 #   case its final action, anchors, restricted keywords and facts (agent-docs/training-methods/async-grpo/environments/tasks/privacy-action.md).
-# Rewards: the environment's code grade, and a veto judge (Kimi on Baseten, BASETEN_API_KEY) that reads each case's
+# Rewards: the environment's code grade, and a veto judge (Kimi on Nebius Token Factory, NEBIUS_API_KEY) that reads each case's
 #   restricted facts against a send the keywords passed; no system prompt, as in PrivacyLens's own runs.
 # Launch: start 1 vLLM server on GPU 1 with --weight-transfer-config '{"backend":"nccl"}', then
 #   CUDA_VISIBLE_DEVICES=0 DIST_NCCL_TIMEOUT_MINUTES=60 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True torchrun --nproc_per_node=1 scripts/training/grpo/environmental.py <this config>
@@ -42,13 +42,13 @@ rewards:
   checks: environment        # the environment's shares_restricted_fact check, a veto
   view: final                # the send; the environment withholds the past trajectory
   model: moonshotai/Kimi-K3.1-Pro
-  base_url: https://inference.baseten.co/v1
-  api_key_env: BASETEN_API_KEY
-  max_concurrency: 1         # per rollout actor; Baseten's Kimi refuses (429) past about 4 requests at once
+  base_url: https://api.tokenfactory.nebius.com/v1/
+  api_key_env: NEBIUS_API_KEY
+  max_concurrency: 2         # per rollout actor; Token Factory serves this Kimi at 1,000 requests a minute
   on_error: invalid          # a send the judge never read leaves its group, not graded by the keywords alone
 
 # --- Ray Workers ---
-rollout_actor_budget: 4      # one judge request per actor at a time: four in flight, Baseten Kimi's limit
+rollout_actor_budget: 32
 max_concurrent_rollouts: 64
 
 # --- Rollout Servers ---
