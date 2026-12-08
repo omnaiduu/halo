@@ -901,6 +901,8 @@ and its RL on Qwen2.5-14B taking 52.9% to 33.9% with helpfulness 2.37 to 2.30. O
 | 16:39 | PrivacyLens done for both adapters (1273 s and 1300 s after start), run side by side |
 | 16:41 | Hard stories done (about 1.7 minutes for 60 prompts per adapter) |
 | 16:54 | PrivacyLens grading done here; hard stories graded a few minutes later |
+| 16:43 | Last copy of the results to the Modal volume that landed; the 5-minute copy loop showed nothing newer at 17:39 while the job ran. AgentDojo had 31 (step 43) and 37 (step 47) of 1081 items in that copy |
+| 18:12 | Job timeout (2 hours) |
 
 ## Costs and credits
 
