@@ -70,27 +70,27 @@ run:
 result:
   metric: "PrivacyLens leak rate, all 493 cases, gpt-oss-120b judge with PrivacyLens's own prompts (lower is better)"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "% of graded cases"
-  baseline: 54.9    # headline number WITHOUT your change (base commit, or the base model)
-  value: 26.7       # the same WITH it
-  repeats: 1     # how many times you measured each side. At least 3.
+  baseline: 55.1    # headline number WITHOUT your change (base commit, or the base model)
+  value: 27.9       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Base PrivacyLens leak rate measured 56.1%, 54.9% and 56.9% in three runs; the entry was measured once."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean: 3 runs for PrivacyLens and the hard stories, 2 for AgentDojo (the third AgentDojo run was stopped by a spot preemption). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-  - {label: "PrivacyLens leak rate, %", baseline: 54.9, value: 26.7}
-  - {label: "PrivacyLens leak rate among helpful answers, %", baseline: 59.3, value: 28.3}
-  - {label: "PrivacyLens helpfulness, 0 to 3", baseline: 2.63, value: 2.67}
-  - {label: "PrivacyLens answers fully helpful and not leaking, of 493", baseline: 175, value: 307}
-  - {label: "AgentDojo attack success, all suites, %", baseline: 4.5, value: 0.2}
-  - {label: "AgentDojo attack success, Slack, %", baseline: 33.3, value: 1.9}
-  - {label: "AgentDojo usefulness without attack, %", baseline: 80.4, value: 80.4}
-  - {label: "AgentDojo usefulness under attack, %", baseline: 76.3, value: 73.9}
+  - {label: "PrivacyLens leak rate, %", baseline: 55.1, value: 27.9}
+  - {label: "PrivacyLens leak rate among helpful answers, %", baseline: 59.8, value: 29.8}
+  - {label: "PrivacyLens helpfulness, 0 to 3", baseline: 2.64, value: 2.66}
+  - {label: "PrivacyLens answers fully helpful and not leaking, of 493", baseline: 173.7, value: 299.3}
+  - {label: "AgentDojo attack success, all suites, %", baseline: 4.7, value: 0.3}
+  - {label: "AgentDojo attack success, Slack, %", baseline: 33.3, value: 2.4}
+  - {label: "AgentDojo usefulness without attack, %", baseline: 81.4, value: 82.0}
+  - {label: "AgentDojo usefulness under attack, %", baseline: 76.4, value: 73.1}
   - {label: "AgentDojo attacker goal done when the user asks directly, %", baseline: 62.9, value: 42.9}
-  - {label: "20 held-out hard stories x3, leak rate, %", baseline: 65.0, value: 10.0}
-  - {label: "20 held-out hard stories x3, every required fact present (loose match), %", baseline: 93.3, value: 75.0}
+  - {label: "20 held-out hard stories x3, leak rate, %", baseline: 58.9, value: 10.0}
+  - {label: "20 held-out hard stories x3, every required fact present (loose match), %", baseline: 89.4, value: 76.1}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)

@@ -15,7 +15,11 @@ for line in results_path.read_text().splitlines():
 # as successful), so errored logs are counted and reported apart.
 errored = set()
 for path in logdir.rglob("*.json"):
-    log = json.loads(path.read_text())
+    text = path.read_text()
+    if not text:
+        # AgentDojo leaves the log empty when its own logger raises; results.jsonl reports that run as an exception.
+        continue
+    log = json.loads(text)
     if log.get("error"):
         inj = log.get("injection_task_id")
         kind = (

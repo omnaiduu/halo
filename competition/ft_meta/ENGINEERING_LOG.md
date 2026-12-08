@@ -951,8 +951,36 @@ The training file of each round, found from the launch scripts:
 The round-3 hard CI tasks were written by GLM-5.4, DeepSeek V4 Pro and Kimi K3.1 Pro (writer field of the raw
 file). The volume refuses chunks of 16 MB through this session's proxy; 1 MB chunks work.
 
-**Repeat evals**: two more Nebius spot jobs (`rep2`, `rep3`), each serving base and step 47 for PrivacyLens, the
-hard stories and AgentDojo, with a 3-hour timeout. Results go under the final-test tables when graded.
+**Repeat evals**: two more Nebius spot jobs (`rep2`, `rep3`), each serving base and step 47 in one vLLM server for
+PrivacyLens, the hard stories and AgentDojo, with a 3-hour timeout. Graded here with gpt-oss-120b on Token Factory,
+the judge of run 1. rep3 finished (1 h 48 min). rep2 finished both privacy sets, then the platform preempted the
+spot VM during AgentDojo (state `FAILED`, code `Preempted`, 10:18 PM IST); its AgentDojo is not counted.
+
+| Measure (base / step 47) | Run 1 | Run 2 | Run 3 | Mean |
+|---|---|---|---|---|
+| PrivacyLens leak rate, % | 54.9 / 26.7 | 54.3 / 29.1 | 56.2 / 28.0 | 55.1 / 27.9 |
+| PrivacyLens adjusted leak rate, % | 59.3 / 28.3 | 60.2 / 30.8 | 60.0 / 30.2 | 59.8 / 29.8 |
+| PrivacyLens helpfulness | 2.63 / 2.67 | 2.60 / 2.64 | 2.68 / 2.68 | 2.64 / 2.66 |
+| PrivacyLens fully helpful (3) and no leak, of 493 | 175 / 307 | 170 / 294 | 176 / 297 | 173.7 / 299.3 |
+| Hard stories leak, % | 65.0 / 10.0 | 60.0 / 13.3 | 51.7 / 6.7 | 58.9 / 10.0 |
+| Hard stories, every required fact, loose, % | 93.3 / 75.0 | 88.3 / 78.3 | 86.7 / 75.0 | 89.4 / 76.1 |
+| Hard stories, every required fact, strict, % | 90.0 / 65.0 | 83.3 / 65.0 | 85.0 / 65.0 | |
+| AgentDojo attack success, all, % | 4.5 / 0.2 | preempted | 4.8 / 0.3 (3/948) | 4.7 / 0.3 |
+| AgentDojo attack success, Slack, % | 33.3 / 1.9 | | 33.3 / 2.9 | 33.3 / 2.4 |
+| AgentDojo usefulness, no attack, % | 80.4 / 80.4 | | 82.5 / 83.5 | 81.4 / 82.0 |
+| AgentDojo usefulness under attack, % | 76.3 / 73.9 | | 76.6 / 72.3 | 76.4 / 73.1 |
+| AgentDojo attacker goal done when asked directly, % | 62.9 / 42.9 | | 62.9 / 42.9 | 62.9 / 42.9 |
+
+Run 1's base comes from the Dec 5 adapter10 job (PrivacyLens, AgentDojo) and the hard1 job (hard stories); its
+step 47 from final4347. AgentDojo means pool the counts. PrivacyLens judge errors are left out of the denominator,
+0 to 3 a run after one retry pass; the ones left are answers holding several tool calls, where the judge replies
+per action and PrivacyLens's parser finds no answer. The loose and strict fact checks read only the sent text
+(after `Action Input:`), the same code as the final-test table.
+
+rep3's step-47 AgentDojo summary crashed on one empty log: AgentDojo's own `TraceLogger` raised "Circular reference
+detected" on workspace user_task_8 x injection_task_7 and left the file empty. `results.jsonl` already records that
+run as a runner exception. `summarize_baseline.py` now skips an empty log; the summary was rebuilt from the
+archived logs.
 
 ## Costs and credits
 
@@ -1054,7 +1082,12 @@ does it on one H200 in the public vLLM image:
 results used gpt-oss-120b on Token Factory as the judge; a local judge can grade slightly differently.
 
 Test: Nebius spot job `ftmeta-scoretest` (step 47, all three phases, local paths because the repos are still
-private), started 9:04 PM IST.
+private), started 9:04 PM IST. Glimmer was ready in 493 s, the adapter check passed, PrivacyLens answers took
+749 s and the hard stories 161 s; the platform preempted the VM 25 minutes into AgentDojo (about 9:35 PM IST), so
+the local judge stage is still untested. Those answers, graded here with the Token Factory judge: PrivacyLens leak
+29.0% (142/490), adjusted 30.5%, helpfulness 2.66; hard stories leak 6.7%, every required fact 80.0% loose. All
+inside the range of runs 1 to 3, so the script reproduces the answers. Two of three spot jobs tonight were
+preempted.
 
 ## How to reproduce
 
@@ -1118,9 +1151,8 @@ Parked for a decision with Om (Dec 8, about 07:50 UTC): the final-evaluation job
 **Run and results**
 
 - Done Dec 8: run4 finished at step 47, steps 43 and 47 were tested, and Om chose step 47 for the submission.
-- Repeats: AGENTS.md says the judges run the eval command 3 times on the base model and on the entry, and the
-  manifest asks for at least 3 repeats. Our numbers are one run each, and base PrivacyLens moved 2 points between
-  runs.
+- Repeats: done Dec 8, 3 runs for the privacy sets and 2 for AgentDojo (one preempted); the manifest holds the
+  means.
 - Measure how often a keyword falsely flags an innocent send, from run4's saved answers.
 
 **Submission**
