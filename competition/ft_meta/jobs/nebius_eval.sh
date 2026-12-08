@@ -27,11 +27,13 @@ fi
 tail -3 "$OUT/inputs.log"
 volume put "$OUT"  # the first sign on the volume that the job started
 
-( while sleep 300; do volume put "$OUT" > /dev/null 2>&1; done ) &
+( while sleep 300; do volume put "$OUT" agentdojo_runs > /dev/null 2>&1; done ) &
 SYNC_PID=$!
 bash /bucket/code/eval/eval_job.sh
 code=$?
-kill $SYNC_PID
+pkill -P $SYNC_PID 2>/dev/null; kill $SYNC_PID
+# The per-task AgentDojo logs go up as one archive per model.
+for runs in "$OUT"/*/agentdojo_runs; do [[ -d $runs ]] && tar czf "$runs.tar.gz" -C "$(dirname "$runs")" agentdojo_runs; done
 echo "eval_job exit $code" | tee -a "$OUT/timing.txt"
-volume put "$OUT" || volume put "$OUT"
+volume put "$OUT" agentdojo_runs || volume put "$OUT" agentdojo_runs
 exit $code

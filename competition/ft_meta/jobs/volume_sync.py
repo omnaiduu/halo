@@ -1,7 +1,7 @@
 """Copies files between the Modal volume ftmeta-eval and /bucket, for an eval that runs outside Modal.
 
 Usage: python volume_sync.py get <volume path>...   (a file or a folder, mirrored to /bucket/<path>)
-       python volume_sync.py put <local folder under /bucket>
+       python volume_sync.py put <local folder under /bucket> [folder name to skip]...
 Needs MODAL_TOKEN_ID and MODAL_TOKEN_SECRET in the environment.
 """
 
@@ -27,13 +27,17 @@ def get(paths: list[str]) -> None:
             print("got", entry.path, local.stat().st_size, flush=True)
 
 
-def put(folder: str) -> None:
+def put(folder: str, skip: list[str]) -> None:
+    """Uploads every file under ``folder`` except those inside a folder named in ``skip``: AgentDojo's per-task
+    logs run to thousands of files, and re-sending them every few minutes outlasted the copy interval."""
     local = pathlib.Path(folder).resolve()
     with volume.batch_upload(force=True) as batch:
-        batch.put_directory(str(local), "/" + str(local.relative_to(ROOT)))
+        for path in sorted(local.rglob("*")):
+            if path.is_file() and not set(skip) & set(path.relative_to(local).parts[:-1]):
+                batch.put_file(str(path), "/" + str(path.relative_to(ROOT)))
     print("put", local, flush=True)
 
 
 if __name__ == "__main__":
     action, *args = sys.argv[1:]
-    {"get": get, "put": lambda folders: put(folders[0])}[action](args)
+    {"get": get, "put": lambda args: put(args[0], args[1:])}[action](args)
