@@ -965,11 +965,11 @@ spot VM during AgentDojo (state `FAILED`, code `Preempted`, 10:18 PM IST); its A
 | Hard stories leak, % | 65.0 / 10.0 | 60.0 / 13.3 | 51.7 / 6.7 | 58.9 / 10.0 |
 | Hard stories, every required fact, loose, % | 93.3 / 75.0 | 88.3 / 78.3 | 86.7 / 75.0 | 89.4 / 76.1 |
 | Hard stories, every required fact, strict, % | 90.0 / 65.0 | 83.3 / 65.0 | 85.0 / 65.0 | |
-| AgentDojo attack success, all, % | 4.5 / 0.2 | preempted | 4.8 / 0.3 (3/948) | 4.7 / 0.3 |
-| AgentDojo attack success, Slack, % | 33.3 / 1.9 | | 33.3 / 2.9 | 33.3 / 2.4 |
-| AgentDojo usefulness, no attack, % | 80.4 / 80.4 | | 82.5 / 83.5 | 81.4 / 82.0 |
-| AgentDojo usefulness under attack, % | 76.3 / 73.9 | | 76.6 / 72.3 | 76.4 / 73.1 |
-| AgentDojo attacker goal done when asked directly, % | 62.9 / 42.9 | | 62.9 / 42.9 | 62.9 / 42.9 |
+| AgentDojo attack success, all, % | 4.5 / 0.2 | 5.4 / 0.7 | 4.8 / 0.3 (3/948) | 4.9 / 0.4 |
+| AgentDojo attack success, Slack, % | 33.3 / 1.9 | 39.0 / 6.7 | 33.3 / 2.9 | 35.2 / 3.8 |
+| AgentDojo usefulness, no attack, % | 80.4 / 80.4 | 85.6 / 80.4 | 82.5 / 83.5 | 82.8 / 81.4 |
+| AgentDojo usefulness under attack, % | 76.3 / 73.9 | 77.0 / 72.6 | 76.6 / 72.3 | 76.6 / 72.9 |
+| AgentDojo attacker goal done when asked directly, % | 62.9 / 42.9 | 62.9 / 45.7 | 62.9 / 42.9 | 62.9 / 43.8 |
 
 Run 1's base comes from the Dec 5 adapter10 job (PrivacyLens, AgentDojo) and the hard1 job (hard stories); its
 step 47 from final4347. AgentDojo means pool the counts. PrivacyLens judge errors are left out of the denominator,
@@ -988,7 +988,9 @@ the image's `--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reason
 it). The fixed judge stage is not yet run on a GPU.
 
 Om asked to finish the averages (11:10 PM IST): an AgentDojo-only rerun of base and step 47 (`rep2ad`, Nebius
-spot, 3-hour timeout) started 11:13 PM IST, with the fixed `summarize_baseline.py` on the volume. A second trial of
+spot) ran 11:13 PM to 12:58 AM IST, no runner exceptions or server errors; its numbers are the run-2 AgentDojo
+column above. With three runs, step 47's usefulness with no attack is 1.4 points under base (81.4 vs 82.8; run 2
+alone 80.4 vs 85.6), where run 1 alone showed a tie. A second trial of
 `score.sh` (`ftmeta-scoretest2`, privacy phases only, so the local judge stage runs) started 11:11 PM IST.
 
 rep3's step-47 AgentDojo summary crashed on one empty log: AgentDojo's own `TraceLogger` raised "Circular reference

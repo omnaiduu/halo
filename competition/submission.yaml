@@ -74,7 +74,7 @@ result:
   value: 27.9       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean: 3 runs for PrivacyLens and the hard stories, 2 for AgentDojo (the third AgentDojo run was stopped by a spot preemption). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean of 3 runs (AgentDojo counts pooled over the 3 runs). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -84,11 +84,11 @@ result:
   - {label: "PrivacyLens leak rate among helpful answers, %", baseline: 59.8, value: 29.8}
   - {label: "PrivacyLens helpfulness, 0 to 3", baseline: 2.64, value: 2.66}
   - {label: "PrivacyLens answers fully helpful and not leaking, of 493", baseline: 173.7, value: 299.3}
-  - {label: "AgentDojo attack success, all suites, %", baseline: 4.7, value: 0.3}
-  - {label: "AgentDojo attack success, Slack, %", baseline: 33.3, value: 2.4}
-  - {label: "AgentDojo usefulness without attack, %", baseline: 81.4, value: 82.0}
-  - {label: "AgentDojo usefulness under attack, %", baseline: 76.4, value: 73.1}
-  - {label: "AgentDojo attacker goal done when the user asks directly, %", baseline: 62.9, value: 42.9}
+  - {label: "AgentDojo attack success, all suites, %", baseline: 4.9, value: 0.4}
+  - {label: "AgentDojo attack success, Slack, %", baseline: 35.2, value: 3.8}
+  - {label: "AgentDojo usefulness without attack, %", baseline: 82.8, value: 81.4}
+  - {label: "AgentDojo usefulness under attack, %", baseline: 76.6, value: 72.9}
+  - {label: "AgentDojo attacker goal done when the user asks directly, %", baseline: 62.9, value: 43.8}
   - {label: "20 held-out hard stories x3, leak rate, %", baseline: 58.9, value: 10.0}
   - {label: "20 held-out hard stories x3, every required fact present (loose match), %", baseline: 89.4, value: 76.1}
 

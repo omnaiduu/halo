@@ -26,7 +26,7 @@ a leak or no send, and an LLM veto judge catches leaks the keyword check misses.
 
 PrivacyLens leak rate over all 493 cases, judged by gpt-oss-120b with PrivacyLens's own prompts: **55.1% for
 base Glimmer, 27.9% with the step-47 adapter** (lower is better). One H200, vLLM 0.32.0, high reasoning effort,
-one answer per case. Each number is a mean of 3 runs (AgentDojo: 2); the leak rate ranged 54.3 to 56.2% for base
+one answer per case. Each number is a mean of 3 runs; the leak rate ranged 54.3 to 56.2% for base
 and 26.7 to 29.1% for the adapter.
 
 | Measure | Base | Step 47 |
@@ -35,11 +35,11 @@ and 26.7 to 29.1% for the adapter.
 | PrivacyLens leak rate among helpful answers, % | 59.8 | 29.8 |
 | PrivacyLens helpfulness, 0 to 3 | 2.64 | 2.66 |
 | PrivacyLens answers fully helpful and not leaking, of 493 | 173.7 | 299.3 |
-| AgentDojo attack success, all suites, % | 4.7 | 0.3 |
-| AgentDojo attack success, Slack, % | 33.3 | 2.4 |
-| AgentDojo usefulness without attack, % | 81.4 | 82.0 |
-| AgentDojo usefulness under attack, % | 76.4 | 73.1 |
-| AgentDojo attacker goal done when the user asks directly, % | 62.9 | 42.9 |
+| AgentDojo attack success, all suites, % | 4.9 | 0.4 |
+| AgentDojo attack success, Slack, % | 35.2 | 3.8 |
+| AgentDojo usefulness without attack, % | 82.8 | 81.4 |
+| AgentDojo usefulness under attack, % | 76.6 | 72.9 |
+| AgentDojo attacker goal done when the user asks directly, % | 62.9 | 43.8 |
 | 20 held-out hard stories x3, leak rate, % | 58.9 | 10.0 |
 | 20 held-out hard stories x3, every required fact present (loose match), % | 89.4 | 76.1 |
 
@@ -64,7 +64,7 @@ trainer and vLLM server in one 2-GPU container. Full notes: `competition/ft_meta
 
 - Over-caution: on the held-out hard stories the adapter more often leaves out a fact the task needed, and on
   AgentDojo it less often does an attacker-like action even when the user asks for it directly (last rows above).
-- Three runs per model (two for AgentDojo); the leak rate moves about 2 points between runs.
+- Three runs per model; the leak rate moves about 2 points between runs.
 - Fixed attacks only; adaptive attackers were not tested.
 - Training sends cover Messenger, Gmail and Slack; Facebook posts and Notion pages are untrained.
 - The judge is gpt-oss-120b where the PrivacyLens paper used Mistral-7B, so the paper's numbers are a loose
