@@ -1037,6 +1037,25 @@ alternative found, not yet tried. A new account may also need a GPU quota reques
 | Switched the judge host and edited the recipe before telling Om | Om had to ask what changed | Explain, then change |
 | A job wrote to `/test_raw.jsonl` and `/test_write.log` at the filesystem root because a variable was unset | Two stray files left at the root | Quote and check paths in background jobs |
 
+### Key-free scoring script (Dec 8, 9 PM IST)
+
+The manifest's `eval_command` must score a model with no API key: the judges run it on the base model and on
+ours, 3 seeds each, and nothing of theirs can read a private HuggingFace repo. `competition/ft_meta/eval/score.sh`
+does it on one H200 in the public vLLM image:
+
+| Stage | What runs |
+|---|---|
+| Answers | Glimmer (plus the adapter, from HuggingFace or a folder) on local vLLM with the eval flags and the repo chat template; PrivacyLens (493), hard stories (60) and AgentDojo in parallel |
+| Adapter check | Greedy log-probs of the adapter must differ from the base model's, or the script stops |
+| Judge | `openai/gpt-oss-120b` on a second local vLLM server, after Glimmer stops; `privacy_judge.py` with PrivacyLens's own prompts from commit `9c2ee07b` |
+
+`SEED` seeds each privacy request (unset matches the earlier runs). The PrivacyLens prompts are now the
+`eval_privacylens` config of the dataset repo, with PrivacyLens's MIT license (Stanford SALT lab). Our earlier
+results used gpt-oss-120b on Token Factory as the judge; a local judge can grade slightly differently.
+
+Test: Nebius spot job `ftmeta-scoretest` (step 47, all three phases, local paths because the repos are still
+private), started 9:04 PM IST.
+
 ## How to reproduce
 
 No secret appears here. Keys go in as environment variables or Modal secrets that the reader creates.
