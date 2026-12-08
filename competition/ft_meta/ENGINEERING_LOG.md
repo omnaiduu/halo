@@ -447,6 +447,13 @@ Console readings at about 07:00 to 07:15 UTC (measured by a browser agent, read-
   starts at $0.79 a GPU-hour, changes every 15 minutes, can be stopped with 60 seconds' notice, and has no ceiling
   unless a pricing policy sets a max price. Network SSD disk is $0.071 per GiB-month, about $0.02 an hour for 250 GiB.
 
+Prediction written at 07:40 UTC on Dec 8, before any evaluation of run 4 (kept so the writeup can compare):
+the training reward was flat over steps 31 to 36 (mean 0.40 over 31 to 33, 0.35 over 34 to 36), within the swing
+that different stories cause. Unlike pa1, whose tries leaked only 4% to 10% of the time, every step here has a wide
+reward spread (std 0.44 to 0.50), so the model gets signal. Best guess: a small gain on the 20 held-out hard stories,
+PrivacyLens within about 3 points of step 30 (the base varied 54.9% to 56.9% between eval runs), and a real chance
+that step 30 stays the best model. Rule agreed in principle: submit whichever adapter tests better on the same eval run.
+
 Monitoring note: a watcher that read Modal's output for the word "error" stopped twice on Modal's own status lines
 ("App completed", then "Runner terminated" from the reader app itself), not on training errors. The fix is to drop
 the reader app's own lines before looking for errors, and to confirm with the training log and container list.
