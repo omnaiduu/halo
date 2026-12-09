@@ -992,6 +992,13 @@ the image's `--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reason
 `privacy_judge.py` stops on a reply holding the marker instead of grading it (no earlier Token Factory verdict holds
 it). The fixed judge stage is not yet run on a GPU.
 
+Trial 2's answers graded with the Token Factory judge (Dec 9, 3:28 PM IST): PrivacyLens leak 29.9% (147/492, 1
+judge error), adjusted 31.6%, helpfulness 2.66; hard stories leak 11.7% (7/60), adjusted 12.1%, helpfulness 2.87.
+PrivacyLens sits 0.8 points above the highest of runs 1 to 3 (29.1%), one more sampled run's spread. These are
+the reference for the grader-only GPU test (`judgetest2`, Nebius spot, launched about 3:20 PM IST), which serves
+the fixed local judge on these same answers. A third trial (`scoretest3`) was preempted after saving 56 of 493
+PrivacyLens and 4 of 60 hard-story answers, too few to grade.
+
 Om asked to finish the averages (11:10 PM IST): an AgentDojo-only rerun of base and step 47 (`rep2ad`, Nebius
 spot) ran 11:13 PM to 12:58 AM IST, no runner exceptions or server errors; its numbers are the run-2 AgentDojo
 column above. With three runs, step 47's usefulness with no attack is 1.4 points under base (81.4 vs 82.8; run 2
