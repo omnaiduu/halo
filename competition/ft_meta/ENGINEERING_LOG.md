@@ -1049,6 +1049,18 @@ The Nebius GPU credit stayed unused. The cloud session cannot open SSH, and Nebi
 its allowed list until Om allowed it on Dec 8. Nebius Serverless AI Jobs, which run over HTTPS, are the
 alternative found, not yet tried. A new account may also need a GPU quota request.
 
+### Balances on Dec 9 (about 3:40 PM IST)
+
+| Account | Left | How it was found |
+|---|---|---|
+| Modal | about $4 | measured: `modal billing report` gives $38.60 for ftmeta-rl on Dec 8 against Om's $42.45 before launch 1; December credits used $236.36, billed $0 |
+| Nebius AI Cloud GPU credit | about $13 of $29.50 | estimated: 8.5 GPU-hours of spot H200 since Dec 8 (final4347 1.8, rep2 1.85, rep3 1.83, rep2ad 1.65, three trials 1.4) at about $1.94 an hour; preempted jobs report no end time, so their ends come from the watcher logs |
+| Nebius Token Factory | about $12.50 | estimated: $22.40 on Dec 8 less run4's judge (16 steps at $0.26) and about $5.50 of grading |
+| Baseten | about $15 | unchanged since Dec 8 |
+| OpenRouter | $1.46 | unchanged since Dec 8 |
+| Hugging Face | $0.41 | unchanged since Dec 8 |
+| White Circle | $0 spent | promotional plan |
+
 ### Money lessons
 
 - Every cheap check that ran first saved money: the $3.2 pre-test showed only 15% of tasks gave signal, the
