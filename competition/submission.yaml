@@ -54,11 +54,11 @@ base_commit: "a7d02b5d56f41fd53ab51a26f8fa7770c5405388"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "bash competition/ft_meta/eval/score.sh base && bash competition/ft_meta/eval/score.sh omnaidu23/glimmer-30b-privacy-agent"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  minutes: 180      # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -74,7 +74,7 @@ result:
   value: 27.9       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean of 3 runs (AgentDojo counts pooled over the 3 runs). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean of 3 runs (AgentDojo counts pooled over the 3 runs). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator. score.sh runs the same judge on a local vLLM server instead: on one set of step-47 answers it gave 28.4% where Token Factory gave 29.9%, agreeing on 93.7% of leak verdicts."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -128,8 +128,8 @@ finetune:
     - "OpenRouter (DeepInfra host): deepseek-ai/DeepSeek-V4-Pro-0813"
     - "OpenRouter: deepseek-ai/DeepSeek-V4.1-Flash-1017"
     - "Nebius Token Factory or Baseten: zai-org/GLM-5.4"    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "PrivacyLens main_data.json (https://github.com/SALT-NLP/PrivacyLens), AgentDojo v1.2.2 (pip agentdojo==0.1.35), and the eval_hard_stories config of https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: "SEED=<seed> bash competition/ft_meta/eval/score.sh <base | omnaidu23/glimmer-30b-privacy-agent>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "PrivacyLens main_data.json at commit 9c2ee07 (https://github.com/SALT-NLP/PrivacyLens; its 493 prompts are also the eval_privacylens config of the dataset below), AgentDojo v1.2.2 (pip agentdojo==0.1.35), and the eval_hard_stories config of https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 

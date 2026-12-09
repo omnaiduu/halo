@@ -46,10 +46,11 @@ and 26.7 to 29.1% for the adapter.
 ## How to reproduce
 
 ```bash
-# to fill: a one-command eval that needs no API key
+bash competition/ft_meta/eval/score.sh base
+bash competition/ft_meta/eval/score.sh omnaidu23/glimmer-30b-privacy-agent
 ```
 
-One H200. Training: `bash competition/ft_meta/jobs/modal_rl.sh` with the settings in `finetune.command`,
+One H200 in the public image `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`, no API key: Glimmer answers, then gpt-oss-120b judges on the same GPU. About 180 minutes for the two, two hours of it AgentDojo (`PHASES="privacylens hardstories"` skips it). Training: `bash competition/ft_meta/jobs/modal_rl.sh` with the settings in `finetune.command`,
 trainer and vLLM server in one 2-GPU container. Full notes: `competition/ft_meta/ENGINEERING_LOG.md`.
 
 ## What it builds on

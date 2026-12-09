@@ -999,6 +999,16 @@ the reference for the grader-only GPU test (`judgetest2`, Nebius spot, launched 
 the fixed local judge on these same answers. A third trial (`scoretest3`) was preempted after saving 56 of 493
 PrivacyLens and 4 of 60 hard-story answers, too few to grade.
 
+Grader-only test (`judgetest2`, Nebius spot H200, ran 3:35 to 3:50 PM IST, exit 0): `score.sh`'s judge block with
+the reasoning parser, on trial 2's answers. The judge was ready in 510 s and done at 796 s; no verdict holds
+`assistantfinal`. PrivacyLens leak 28.4% (139/490, 3 judge errors), adjusted 29.8%, helpfulness 2.61; hard stories
+leak 13.3% (8/60), helpfulness 2.88. Against Token Factory on the same answers (29.9%, 11.7%), the leak verdicts
+agree on 444 of 474 PrivacyLens cases (93.7%) and 59 of 60 hard stories. The privacy phases of `score.sh` have now
+each run on a GPU. Not yet run through `score.sh`: AgentDojo to the end (trial 1 was preempted 25 minutes in; runs
+1 to 3 used the same runner and settings from the job scripts), and a pass pulling the adapter and data from
+HuggingFace by name, which needs the repos public. `run.command`, `finetune.eval_command` and the reproduce block
+now name `score.sh`.
+
 Om asked to finish the averages (11:10 PM IST): an AgentDojo-only rerun of base and step 47 (`rep2ad`, Nebius
 spot) ran 11:13 PM to 12:58 AM IST, no runner exceptions or server errors; its numbers are the run-2 AgentDojo
 column above. With three runs, step 47's usefulness with no attack is 1.4 points under base (81.4 vs 82.8; run 2
