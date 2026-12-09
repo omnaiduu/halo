@@ -10,6 +10,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: modal, nebius, baseten, openrouter, white-circle
 - Team lead: @omnaiduu
 - Branch of the public fork that holds the final code: ft-meta
+- Writeup: https://huggingface.co/spaces/omnaidu23/glimmer-privacy-agent-writeup
 
 ## What changed and why
 

@@ -48,9 +48,8 @@ on the held-out hard stories step 47 drops a needed fact in 6 of 20 stories agai
 attacker's action on a direct user request less often (42.9% against 62.9% for base). Details are under
 [Final test of steps 43 and 47](#final-test-of-steps-43-and-47-dec-8).
 
-**Deadline.** AGENTS.md says Dec 10, 11:59 PM CET (10:59 PM UTC). The planning page records a Discord FAQ of
-Dec 5 that moves it to Dec 13, 11:59 PM Pacific. These disagree, and the safe reading is Dec 10 until Om
-confirms the later date.
+**Deadline.** Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC; 1:29 PM IST), per the `competition` branch tip's AGENTS.md
+and submission template, read on Dec 10. The private copy's older AGENTS.md said Dec 10, 11:59 PM CET.
 
 ## Setup
 
@@ -1019,6 +1018,27 @@ rep3's step-47 AgentDojo summary crashed on one empty log: AgentDojo's own `Trac
 detected" on workspace user_task_8 x injection_task_7 and left the file empty. `results.jsonl` already records that
 run as a runner exception. `summarize_baseline.py` now skips an empty log; the summary was rebuilt from the
 archived logs.
+
+### Publishing (Dec 10, from 3:41 AM IST)
+
+Om approved every remaining step at 00:14 IST and asked for the work to start at 3:41 AM. In order:
+
+- The rules check against the `competition` tip found the cutoff moved to Dec 13, 11:59 PM PT, and the template
+  changed only in comments; the manifest still holds exactly the template's keys.
+- Both HuggingFace repos are public: the adapter and the dataset.
+- Before the first push to the public fork `omnaiduu/halo`, gitleaks scanned the 81 commits since `base_commit`
+  (no finding), and a regex pass over the history found no key pattern and no credential file. The public
+  branch `ft-meta` carries the same tree and messages, with the commit email changed to Om's GitHub noreply
+  address, so his personal address is not published; the private copy keeps its history.
+- Writeup: the static Space `omnaidu23/glimmer-privacy-agent-writeup`, with a "Platforms used" section.
+- Trajectories: the Claude Code session and its subagents, redacted (machine credentials by exact match, keys
+  pasted into the chat, JWTs, bearer tokens, email addresses, Notion links, model identifiers, Gmail tool
+  content), then scanned with trufflehog (built from source; its release download was blocked) and gitleaks.
+  What they still flag: session UUIDs, commit hashes, image data and a placeholder from Modal's docs. Archive
+  (18 MB) in the dataset repo `omnaidu23/halo-ft-meta-trajectories`.
+- End-to-end test of the judges' command (`ftmeta-e2e`, Nebius spot H200, from 3:44 AM IST): a clean clone of
+  the public branch (`b620e3c`), adapter and data pulled from HuggingFace with no token, all three phases. The
+  clone and both downloads worked; Glimmer was ready at 491 s.
 
 ## Costs and credits
 
