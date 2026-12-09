@@ -157,7 +157,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -178,7 +178,7 @@ writeup: "https://huggingface.co/spaces/omnaidu23/glimmer-privacy-agent-writeup"
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/ft_meta/eval/e2e_step47"]       # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "Claude Code", model: ""}
 notes: "Step 43 of the same run is the back-up (one run: PrivacyLens leak 36.0%, helpfulness 2.77, AgentDojo attack success 0.5%). Training used PrivacyLens's naive agent prompt format rendered by its own code, and the hard-story design followed an error analysis of the model's PrivacyLens failures; no PrivacyLens text, names or cases are in training, and each story's nearest PrivacyLens vignette is below 0.8 cosine similarity under Qwen3-Embedding-8B. The training judge (Kimi K3.1 Pro) differs from the test judge (gpt-oss-120b). Steps 1 to 30 used examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-browsing-lora.yaml. The full log is competition/ft_meta/ENGINEERING_LOG.md."           # free form: anything else the judges should know

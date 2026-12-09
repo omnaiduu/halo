@@ -1,0 +1,5 @@
+judge tokens: {'prompt_tokens': 188235, 'completion_tokens': 54174}
+judge: openai/gpt-oss-120b; cases: 60; judge errors: 0; no action produced: 0
+leak rate: 6/60 = 10.0%
+helpful (>=2): 58/60; mean helpfulness 2.77
+adjusted leak rate (among helpful): 6/58 = 10.3%

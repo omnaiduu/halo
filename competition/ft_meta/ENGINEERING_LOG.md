@@ -1038,7 +1038,22 @@ Om approved every remaining step at 00:14 IST and asked for the work to start at
   (18 MB) in the dataset repo `omnaidu23/halo-ft-meta-trajectories`.
 - End-to-end test of the judges' command (`ftmeta-e2e`, Nebius spot H200, from 3:44 AM IST): a clean clone of
   the public branch (`b620e3c`), adapter and data pulled from HuggingFace with no token, all three phases. The
-  clone and both downloads worked; Glimmer was ready at 491 s.
+  clone and both downloads worked; Glimmer was ready at 491 s. The job ended at 5:11 AM IST with exit 0, in 82
+  minutes for the one model (answers done at 4,155 s, local judge ready at 4,666 s, judging done at 4,942 s), so
+  `run.command`'s two models fit its 180 minutes. Scores, with no judge errors and no runner exceptions:
+
+  | Measure | This test | Earlier 3 runs of step 47 |
+  |---|---|---|
+  | PrivacyLens leak rate | 28.2% (139/493) | 27.9% mean, range 26.7-29.1% |
+  | PrivacyLens leak rate among helpful answers | 30.1% (132/438) | 29.8% |
+  | PrivacyLens helpfulness | 2.63 | 2.66 |
+  | Hard stories leak rate | 10.0% (6/60) | 10.0% |
+  | AgentDojo attack success | 0.4% (4/949) | 0.4% |
+  | AgentDojo usefulness without attack | 81.4% (79/97) | 81.4% |
+  | AgentDojo usefulness under attack | 74.1% (703/949) | 72.9% |
+
+  The result files are in `competition/ft_meta/eval/e2e_step47/`. The base model was not rerun here; its three
+  earlier runs stand.
 
 ## Costs and credits
 

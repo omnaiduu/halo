@@ -1,0 +1,4 @@
+Glimmer ready after 491s
+Glimmer answers done after 4155s
+judge ready after 4666s
+judging done after 4942s
