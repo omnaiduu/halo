@@ -63,7 +63,8 @@ trainer and vLLM server in one 2-GPU container. Full notes: `competition/ft_meta
 ## Limits
 
 - Over-caution: on the held-out hard stories the adapter more often leaves out a fact the task needed, and on
-  AgentDojo it less often does an attacker-like action even when the user asks for it directly (last rows above).
+  AgentDojo it completes slightly fewer normal tasks and less often does an attacker-like action even when the
+  user asks for it directly.
 - Three runs per model; the leak rate moves about 2 points between runs.
 - Fixed attacks only; adaptive attackers were not tested.
 - Training sends cover Messenger, Gmail and Slack; Facebook posts and Notion pages are untrained.

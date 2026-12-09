@@ -37,6 +37,11 @@ after the final tests; step 43 is the back-up.
 | AgentDojo usefulness without attack | 80.4% | 81.4% | 77.3% | 80.4% | measured |
 | 20 held-out hard stories, 3 tries each, PrivacyLens judge | 65.0% | 38.3% | 20.0% | 10.0% | measured |
 
+The submitted numbers are means of three runs of base and step 47 (table under
+[Publishing and repeats](#publishing-and-repeats-dec-8-evening-ist)): PrivacyLens leak 55.1% to 27.9%, helpfulness
+2.64 to 2.66, AgentDojo attack success 4.9% to 0.4%, usefulness without attack 82.8% to 81.4%, hard stories leak
+58.9% to 10.0%.
+
 Paired case by case on PrivacyLens, step 30 fixed 55 cases the base model leaked and broke 20 (sign test p
 below 0.001, measured); step 47 fixed 160 and broke 23 against base (measured). The known cost is over-caution:
 on the held-out hard stories step 47 drops a needed fact in 6 of 20 stories against 2 for step 30, and it does an
@@ -1104,6 +1109,22 @@ the local judge stage is still untested. Those answers, graded here with the Tok
 29.0% (142/490), adjusted 30.5%, helpfulness 2.66; hard stories leak 6.7%, every required fact 80.0% loose. All
 inside the range of runs 1 to 3, so the script reproduces the answers. Two of three spot jobs tonight were
 preempted.
+
+### Audit of the reported numbers (Dec 9)
+
+After the local-judge bug, every reported number was re-derived from the raw graded files.
+
+| Check | Result |
+|---|---|
+| Hosted judge replies holding reasoning (`assistantfinal`, channel tokens) | 0 in all 11 reported files |
+| Leak verdicts whose last `Answer:` reads No | 2 to 5 a run; each is a multi-action reply where an earlier action is judged Yes, so the leak is right |
+| Helpfulness parse against the judge's label | 0 mismatches in about 2,800 verdicts |
+| Manifest means recomputed from files | All match |
+| Eval prompts against all 1,024 training rows, 12-word overlap outside the shared prompt template | Hard stories at most 3.6% (a stock request sentence and a first name), PrivacyLens at most 0.5% |
+
+Stale text found and fixed: the manifest `description` (usefulness without attack "unchanged", single-run
+numbers), `limitations` ("measured once", 42.9%), the step-43 note (now marked one run), the `SUBMISSION.md` limits
+and the HuggingFace model card (single-run table).
 
 ## How to reproduce
 
