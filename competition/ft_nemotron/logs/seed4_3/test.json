@@ -1,0 +1,383 @@
+{
+  "lineage": {
+    "gold": {
+      "path": "/tmp/evalwork/data/test.jsonl",
+      "sha256": "2c35dfb2c6306345544b34f317d28d2e36eeb9b902f8e9d79e7aeee9cd1d512a"
+    },
+    "code": {
+      "assemble.py": "4273d6dafa9e23ed475f4c7fb3252970660eb97a2d73236340837af593809192",
+      "evaluate.py": "41817296d2f8f2213d92e6aa2f48ff1caded10b3d9f14b18a60b483b30644f19",
+      "extract.py": "69d74fec4c58853bedcdf44d2dfd9e4d3cd43522f0910ca75750048c6af9bf25",
+      "scoring.py": "2df3b9dee17c71bb8d8d18bea66b86b0a88e0975f8e01afdcc78affa51e767ce",
+      "stats.py": "5c7079945674d1e3769106bd298b4d9e65728bf82cb7b03452ea7c2e46e68348"
+    },
+    "bootstrap": {
+      "b": 2000,
+      "seed": 20261104,
+      "unit": "contract"
+    },
+    "python": "3.12.3",
+    "run_at_utc": "2026-12-05T11:47:27Z"
+  },
+  "systems": {
+    "model_whole__test": {
+      "predictions": {
+        "path": "/tmp/evalwork/preds/model_whole__test.jsonl",
+        "sha256": "a3743056f7f3748f6a2af7f1e8aba134bf77fe53a82e283c92d3d634f8a7c5d0",
+        "contracts_missing": 0
+      },
+      "macro": {
+        "f1": 0.683591901671025,
+        "f2": 0.6582213296112532,
+        "precision": 0.7349485156214857,
+        "recall": 0.6430326935085753,
+        "no_answer_fpr": 0.05393784021872031,
+        "false_null_rate": 0.10438631300473405,
+        "invalid_rate": 0.00980392156862745
+      },
+      "macro_ci95": {
+        "f1": [
+          0.632309988744676,
+          0.7291008280000657
+        ],
+        "f2": [
+          0.5997917559073893,
+          0.7117846323006758
+        ],
+        "precision": [
+          0.6938700206840226,
+          0.7816858845610005
+        ],
+        "recall": [
+          0.5798556910927588,
+          0.7022040462937233
+        ],
+        "no_answer_fpr": [
+          0.0313620412650093,
+          0.0789840458250232
+        ],
+        "false_null_rate": [
+          0.06800320278148547,
+          0.14489422621190254
+        ],
+        "invalid_rate": [
+          0.0,
+          0.029411764705882353
+        ]
+      },
+      "per_category": {
+        "License Grant": {
+          "precision": 0.8035714285714286,
+          "recall": 0.6666666666666666,
+          "f1": 0.7287449392712549,
+          "f2": 0.6901840490797547,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.08,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9911504424778761,
+          "mean_best_jaccard": 0.6952637411456885,
+          "support_pos": 50,
+          "support_neg": 52
+        },
+        "Cap On Liability": {
+          "precision": 0.9560439560439561,
+          "recall": 0.7372881355932204,
+          "f1": 0.8325358851674641,
+          "f2": 0.7726465364120781,
+          "no_answer_fpr": 0.017241379310344827,
+          "false_null_rate": 0.06818181818181818,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9887640449438202,
+          "mean_best_jaccard": 0.7454774800813426,
+          "support_pos": 44,
+          "support_neg": 58
+        },
+        "Audit Rights": {
+          "precision": 0.7096774193548387,
+          "recall": 0.6285714285714286,
+          "f1": 0.6666666666666666,
+          "f2": 0.6432748538011696,
+          "no_answer_fpr": 0.0625,
+          "false_null_rate": 0.05263157894736842,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 1.0,
+          "mean_best_jaccard": 0.6758175959852749,
+          "support_pos": 38,
+          "support_neg": 64
+        },
+        "Revenue/Profit Sharing": {
+          "precision": 0.6781609195402298,
+          "recall": 0.6781609195402298,
+          "f1": 0.6781609195402298,
+          "f2": 0.6781609195402298,
+          "no_answer_fpr": 0.014925373134328358,
+          "false_null_rate": 0.14285714285714285,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9772727272727273,
+          "mean_best_jaccard": 0.6934689736118402,
+          "support_pos": 35,
+          "support_neg": 67
+        },
+        "Exclusivity": {
+          "precision": 0.5512820512820513,
+          "recall": 0.5512820512820513,
+          "f1": 0.5512820512820513,
+          "f2": 0.5512820512820513,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.18181818181818182,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9871794871794872,
+          "mean_best_jaccard": 0.5989356932657354,
+          "support_pos": 33,
+          "support_neg": 69
+        },
+        "Effective Date": {
+          "precision": 0.6785714285714286,
+          "recall": 0.6785714285714286,
+          "f1": 0.6785714285714286,
+          "f2": 0.6785714285714286,
+          "no_answer_fpr": 0.28125,
+          "false_null_rate": 0.02857142857142857,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9642857142857143,
+          "mean_best_jaccard": 0.6794912964705077,
+          "support_pos": 70,
+          "support_neg": 32
+        },
+        "Insurance": {
+          "precision": 0.8181818181818182,
+          "recall": 0.6923076923076923,
+          "f1": 0.7500000000000001,
+          "f2": 0.7142857142857143,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.03125,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9897959183673469,
+          "mean_best_jaccard": 0.7157727671778433,
+          "support_pos": 32,
+          "support_neg": 70
+        },
+        "Minimum Commitment": {
+          "precision": 0.6333333333333333,
+          "recall": 0.4318181818181818,
+          "f1": 0.5135135135135135,
+          "f2": 0.4611650485436894,
+          "no_answer_fpr": 0.04285714285714286,
+          "false_null_rate": 0.3125,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 0.9833333333333333,
+          "mean_best_jaccard": 0.4914622984853127,
+          "support_pos": 32,
+          "support_neg": 70
+        },
+        "Anti-Assignment": {
+          "precision": 0.7857142857142857,
+          "recall": 0.7226277372262774,
+          "f1": 0.752851711026616,
+          "f2": 0.7344213649851631,
+          "no_answer_fpr": 0.06666666666666667,
+          "false_null_rate": 0.041666666666666664,
+          "invalid_rate": 0.00980392156862745,
+          "verbatim_rate": 1.0,
+          "mean_best_jaccard": 0.758774513923776,
+          "support_pos": 72,
+          "support_neg": 30
+        }
+      },
+      "failure_codes": {
+        "F0": 9,
+        "F1": 36,
+        "F2": 20,
+        "F3": 11,
+        "F4": 242,
+        "F6": 9
+      }
+    },
+    "model_w48k__test": {
+      "predictions": {
+        "path": "/tmp/evalwork/preds/model_w48k__test.jsonl",
+        "sha256": "4e635a46ffa97de0a1f45c2ba63c6f9610ab2edf63bf986aef19203d7ba5c08f",
+        "contracts_missing": 0
+      },
+      "macro": {
+        "f1": 0.6987364536390623,
+        "f2": 0.6795841260048409,
+        "precision": 0.7356138495942058,
+        "recall": 0.6677910362082905,
+        "no_answer_fpr": 0.04890910458653639,
+        "false_null_rate": 0.10979756841598948,
+        "invalid_rate": 0.0
+      },
+      "macro_ci95": {
+        "f1": [
+          0.6478731400831799,
+          0.7438234111158641
+        ],
+        "f2": [
+          0.6264772208463624,
+          0.7294569262421144
+        ],
+        "precision": [
+          0.6903903165240585,
+          0.7821026290707355
+        ],
+        "recall": [
+          0.6140811407936576,
+          0.720280767318292
+        ],
+        "no_answer_fpr": [
+          0.02636377165203621,
+          0.07461543539974913
+        ],
+        "false_null_rate": [
+          0.07034830332321372,
+          0.15350368876708462
+        ],
+        "invalid_rate": [
+          0.0,
+          0.0
+        ]
+      },
+      "per_category": {
+        "License Grant": {
+          "precision": 0.8205128205128205,
+          "recall": 0.7111111111111111,
+          "f1": 0.7619047619047619,
+          "f2": 0.730593607305936,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.08,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9829059829059829,
+          "mean_best_jaccard": 0.7338401906782845,
+          "support_pos": 50,
+          "support_neg": 52
+        },
+        "Cap On Liability": {
+          "precision": 0.9108910891089109,
+          "recall": 0.7796610169491526,
+          "f1": 0.8401826484018265,
+          "f2": 0.8027923211169286,
+          "no_answer_fpr": 0.034482758620689655,
+          "false_null_rate": 0.045454545454545456,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 1.0,
+          "mean_best_jaccard": 0.793896396019989,
+          "support_pos": 44,
+          "support_neg": 58
+        },
+        "Audit Rights": {
+          "precision": 0.6320754716981132,
+          "recall": 0.638095238095238,
+          "f1": 0.6350710900473934,
+          "f2": 0.6368821292775665,
+          "no_answer_fpr": 0.0625,
+          "false_null_rate": 0.05263157894736842,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 1.0,
+          "mean_best_jaccard": 0.6976171366945333,
+          "support_pos": 38,
+          "support_neg": 64
+        },
+        "Revenue/Profit Sharing": {
+          "precision": 0.7073170731707317,
+          "recall": 0.6666666666666666,
+          "f1": 0.6863905325443787,
+          "f2": 0.6744186046511628,
+          "no_answer_fpr": 0.014925373134328358,
+          "false_null_rate": 0.17142857142857143,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9879518072289156,
+          "mean_best_jaccard": 0.6882308074638956,
+          "support_pos": 35,
+          "support_neg": 67
+        },
+        "Exclusivity": {
+          "precision": 0.6891891891891891,
+          "recall": 0.6538461538461539,
+          "f1": 0.6710526315789473,
+          "f2": 0.6606217616580311,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.18181818181818182,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9861111111111112,
+          "mean_best_jaccard": 0.6694564499732997,
+          "support_pos": 33,
+          "support_neg": 69
+        },
+        "Effective Date": {
+          "precision": 0.6962025316455697,
+          "recall": 0.6547619047619048,
+          "f1": 0.6748466257668712,
+          "f2": 0.6626506024096386,
+          "no_answer_fpr": 0.21875,
+          "false_null_rate": 0.07142857142857142,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9746835443037974,
+          "mean_best_jaccard": 0.6545043786264471,
+          "support_pos": 70,
+          "support_neg": 32
+        },
+        "Insurance": {
+          "precision": 0.7232142857142857,
+          "recall": 0.6923076923076923,
+          "f1": 0.7074235807860262,
+          "f2": 0.6982758620689655,
+          "no_answer_fpr": 0.0,
+          "false_null_rate": 0.03125,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9823008849557522,
+          "mean_best_jaccard": 0.7357394832986551,
+          "support_pos": 32,
+          "support_neg": 70
+        },
+        "Minimum Commitment": {
+          "precision": 0.6349206349206349,
+          "recall": 0.45454545454545453,
+          "f1": 0.5298013245033112,
+          "f2": 0.48192771084337344,
+          "no_answer_fpr": 0.04285714285714286,
+          "false_null_rate": 0.3125,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 0.9838709677419355,
+          "mean_best_jaccard": 0.5037552784012614,
+          "support_pos": 32,
+          "support_neg": 70
+        },
+        "Anti-Assignment": {
+          "precision": 0.8062015503875969,
+          "recall": 0.7591240875912408,
+          "f1": 0.781954887218045,
+          "f2": 0.7680945347119645,
+          "no_answer_fpr": 0.06666666666666667,
+          "false_null_rate": 0.041666666666666664,
+          "invalid_rate": 0.0,
+          "verbatim_rate": 1.0,
+          "mean_best_jaccard": 0.7959310509695695,
+          "support_pos": 72,
+          "support_neg": 30
+        }
+      },
+      "failure_codes": {
+        "F1": 39,
+        "F2": 19,
+        "F3": 11,
+        "F4": 238,
+        "F6": 9
+      }
+    }
+  },
+  "paired_vs_reference": [
+    {
+      "system": "model_w48k__test",
+      "vs": "model_whole__test",
+      "metric": "macro_f1",
+      "diff": 0.015144551968037323,
+      "ci95": [
+        -0.006385186761729944,
+        0.038613593425886994
+      ],
+      "p": 0.183,
+      "p_holm": 0.183
+    }
+  ]
+}

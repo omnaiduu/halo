@@ -1,0 +1,284 @@
+{
+  "per_contract": {
+    "reply_mean_logprob": {
+      "calib_auroc_error_free": 0.6928104575163399,
+      "test_auroc_error_free": 0.8453850676072898,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": -0.0008932370062544171,
+          "calibration": {
+            "coverage": 0.08333333333333333,
+            "risk": 0.044444444444444446,
+            "accepted": 5
+          },
+          "test": {
+            "coverage": 0.06862745098039216,
+            "risk": 0.015873015873015872,
+            "accepted": 7
+          }
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": -0.002954385682714014,
+          "calibration": {
+            "coverage": 0.2,
+            "risk": 0.09259259259259259,
+            "accepted": 12
+          },
+          "test": {
+            "coverage": 0.24509803921568626,
+            "risk": 0.11555555555555555,
+            "accepted": 25
+          }
+        }
+      ]
+    },
+    "clause_decision": {
+      "calib_auroc_error_free": 0.7668845315904139,
+      "test_auroc_error_free": 0.7267857142857143,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": null
+        }
+      ]
+    },
+    "clause_decision_x_quote": {
+      "calib_auroc_error_free": 0.7734204793028322,
+      "test_auroc_error_free": 0.7339285714285714,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": null
+        }
+      ]
+    },
+    "reply_mean_if_verbatim": {
+      "calib_auroc_error_free": 0.7320261437908496,
+      "test_auroc_error_free": 0.8315696649029982,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": -0.0008932370062544171,
+          "calibration": {
+            "coverage": 0.08333333333333333,
+            "risk": 0.044444444444444446,
+            "accepted": 5
+          },
+          "test": {
+            "coverage": 0.06862745098039216,
+            "risk": 0.015873015873015872,
+            "accepted": 7
+          }
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": -0.002954385682714014,
+          "calibration": {
+            "coverage": 0.2,
+            "risk": 0.09259259259259259,
+            "accepted": 12
+          },
+          "test": {
+            "coverage": 0.24509803921568626,
+            "risk": 0.11555555555555555,
+            "accepted": 25
+          }
+        }
+      ]
+    },
+    "reply_mean_if_verbatim_and_agree": {
+      "calib_auroc_error_free": 0.8540305010893247,
+      "test_auroc_error_free": 0.8794826572604351,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": -0.0008932370062544171,
+          "calibration": {
+            "coverage": 0.08333333333333333,
+            "risk": 0.044444444444444446,
+            "accepted": 5
+          },
+          "test": {
+            "coverage": 0.06862745098039216,
+            "risk": 0.015873015873015872,
+            "accepted": 7
+          }
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": -0.002954385682714014,
+          "calibration": {
+            "coverage": 0.2,
+            "risk": 0.09259259259259259,
+            "accepted": 12
+          },
+          "test": {
+            "coverage": 0.21568627450980393,
+            "risk": 0.05555555555555555,
+            "accepted": 22
+          }
+        }
+      ]
+    }
+  },
+  "per_clause": {
+    "clause_decision": {
+      "calib_auroc_error_free": 0.6262253875157101,
+      "test_auroc_error_free": 0.6600042861104808,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": null
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": 0.9998864353863685,
+          "calibration": {
+            "coverage": 0.03888888888888889,
+            "risk": 0.09523809523809523,
+            "accepted": 21
+          },
+          "test": {
+            "coverage": 0.05337690631808279,
+            "risk": 0.16326530612244897,
+            "accepted": 49
+          }
+        }
+      ]
+    },
+    "clause_decision_x_quote": {
+      "calib_auroc_error_free": 0.7597486384583159,
+      "test_auroc_error_free": 0.7838728790056224,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": 0.9986167377632288,
+          "calibration": {
+            "coverage": 0.23333333333333334,
+            "risk": 0.015873015873015872,
+            "accepted": 126
+          },
+          "test": {
+            "coverage": 0.30610021786492375,
+            "risk": 0.0071174377224199285,
+            "accepted": 281
+          }
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": 0.9961982499704682,
+          "calibration": {
+            "coverage": 0.39444444444444443,
+            "risk": 0.046948356807511735,
+            "accepted": 213
+          },
+          "test": {
+            "coverage": 0.4455337690631808,
+            "risk": 0.061124694376528114,
+            "accepted": 409
+          }
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": 0.9944391045052537,
+          "calibration": {
+            "coverage": 0.46296296296296297,
+            "risk": 0.1,
+            "accepted": 250
+          },
+          "test": {
+            "coverage": 0.5087145969498911,
+            "risk": 0.0835117773019272,
+            "accepted": 467
+          }
+        }
+      ]
+    },
+    "clause_checked": {
+      "calib_auroc_error_free": 0.8429157938835358,
+      "test_auroc_error_free": 0.8479376244862971,
+      "targets": [
+        {
+          "target_risk": 0.02,
+          "threshold": 0.9986167377632288,
+          "calibration": {
+            "coverage": 0.23333333333333334,
+            "risk": 0.015873015873015872,
+            "accepted": 126
+          },
+          "test": {
+            "coverage": 0.30610021786492375,
+            "risk": 0.0071174377224199285,
+            "accepted": 281
+          }
+        },
+        {
+          "target_risk": 0.05,
+          "threshold": 0.9952952793606528,
+          "calibration": {
+            "coverage": 0.42777777777777776,
+            "risk": 0.047619047619047616,
+            "accepted": 231
+          },
+          "test": {
+            "coverage": 0.47167755991285404,
+            "risk": 0.05542725173210162,
+            "accepted": 433
+          }
+        },
+        {
+          "target_risk": 0.1,
+          "threshold": 0.990220645941284,
+          "calibration": {
+            "coverage": 0.5407407407407407,
+            "risk": 0.09931506849315068,
+            "accepted": 292
+          },
+          "test": {
+            "coverage": 0.5718954248366013,
+            "risk": 0.08571428571428572,
+            "accepted": 525
+          }
+        }
+      ]
+    }
+  },
+  "unfiltered_cell_error": {
+    "calib": 0.28703703703703703,
+    "test": 0.26143790849673204
+  }
+}

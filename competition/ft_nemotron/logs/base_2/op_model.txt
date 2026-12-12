@@ -1,0 +1,33 @@
+unfiltered cell error: calibration 0.424, test 0.405
+per_contract reply_mean_logprob: AUROC (error-free) calibration 0.562, test 0.644
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_contract clause_decision: AUROC (error-free) calibration 0.700, test 0.813
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: calibration accepts 0.10 at risk 0.093; test accepts 0.12 at risk 0.185
+per_contract clause_decision_x_quote: AUROC (error-free) calibration 0.715, test 0.828
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: calibration accepts 0.10 at risk 0.093; test accepts 0.10 at risk 0.200
+per_contract reply_mean_if_verbatim: AUROC (error-free) calibration 0.738, test 0.756
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_contract reply_mean_if_verbatim_and_agree: AUROC (error-free) calibration 0.802, test 0.842
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_clause clause_decision: AUROC (error-free) calibration 0.503, test 0.563
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_clause clause_decision_x_quote: AUROC (error-free) calibration 0.633, test 0.675
+   target 0.02: calibration accepts 0.04 at risk 0.000; test accepts 0.06 at risk 0.132
+   target 0.05: calibration accepts 0.05 at risk 0.040; test accepts 0.07 at risk 0.103
+   target 0.10: calibration accepts 0.07 at risk 0.083; test accepts 0.10 at risk 0.086
+per_clause clause_checked: AUROC (error-free) calibration 0.796, test 0.824
+   target 0.02: calibration accepts 0.04 at risk 0.000; test accepts 0.07 at risk 0.032
+   target 0.05: calibration accepts 0.06 at risk 0.029; test accepts 0.10 at risk 0.034
+   target 0.10: calibration accepts 0.23 at risk 0.098; test accepts 0.27 at risk 0.081

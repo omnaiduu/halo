@@ -1,0 +1,33 @@
+unfiltered cell error: calibration 0.287, test 0.261
+per_contract reply_mean_logprob: AUROC (error-free) calibration 0.693, test 0.845
+   target 0.02: no threshold on calibration
+   target 0.05: calibration accepts 0.08 at risk 0.044; test accepts 0.07 at risk 0.016
+   target 0.10: calibration accepts 0.20 at risk 0.093; test accepts 0.25 at risk 0.116
+per_contract clause_decision: AUROC (error-free) calibration 0.767, test 0.727
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_contract clause_decision_x_quote: AUROC (error-free) calibration 0.773, test 0.734
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: no threshold on calibration
+per_contract reply_mean_if_verbatim: AUROC (error-free) calibration 0.732, test 0.832
+   target 0.02: no threshold on calibration
+   target 0.05: calibration accepts 0.08 at risk 0.044; test accepts 0.07 at risk 0.016
+   target 0.10: calibration accepts 0.20 at risk 0.093; test accepts 0.25 at risk 0.116
+per_contract reply_mean_if_verbatim_and_agree: AUROC (error-free) calibration 0.854, test 0.879
+   target 0.02: no threshold on calibration
+   target 0.05: calibration accepts 0.08 at risk 0.044; test accepts 0.07 at risk 0.016
+   target 0.10: calibration accepts 0.20 at risk 0.093; test accepts 0.22 at risk 0.056
+per_clause clause_decision: AUROC (error-free) calibration 0.626, test 0.660
+   target 0.02: no threshold on calibration
+   target 0.05: no threshold on calibration
+   target 0.10: calibration accepts 0.04 at risk 0.095; test accepts 0.05 at risk 0.163
+per_clause clause_decision_x_quote: AUROC (error-free) calibration 0.760, test 0.784
+   target 0.02: calibration accepts 0.23 at risk 0.016; test accepts 0.31 at risk 0.007
+   target 0.05: calibration accepts 0.39 at risk 0.047; test accepts 0.45 at risk 0.061
+   target 0.10: calibration accepts 0.46 at risk 0.100; test accepts 0.51 at risk 0.084
+per_clause clause_checked: AUROC (error-free) calibration 0.843, test 0.848
+   target 0.02: calibration accepts 0.23 at risk 0.016; test accepts 0.31 at risk 0.007
+   target 0.05: calibration accepts 0.43 at risk 0.048; test accepts 0.47 at risk 0.055
+   target 0.10: calibration accepts 0.54 at risk 0.099; test accepts 0.57 at risk 0.086

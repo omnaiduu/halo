@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Best-use tracks: none
 - Team lead: @omnaiduu
 - Branch of the public fork that holds the final code: ft-nemotron
 
@@ -47,7 +47,9 @@ docker run --rm --gpus all --ipc=host --entrypoint bash -v "$PWD:/repo:ro" -v /t
 
 It needs one GPU and takes about 12 minutes on an H200. Run from the repository root; the same command with
 `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 /out/base` scores the base model. The training command is
-`finetune.command` in `submission.yaml`, with the recipe `competition/ft_nemotron/sft_run2.yaml`.
+`finetune.command` in `submission.yaml`, with the recipe `competition/ft_nemotron/sft_run2.yaml`. The logs of every
+run in the table are in `competition/ft_nemotron/logs/`, and the writeup is at
+https://huggingface.co/spaces/omnaidu23/lightning-cuad-clause-extraction-writeup.
 
 ## What it builds on
 

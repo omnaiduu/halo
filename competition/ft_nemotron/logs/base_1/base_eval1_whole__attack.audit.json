@@ -1,0 +1,10 @@
+{
+  "raw": "/tmp/claude-0/-home-user-halo-private/b3f98b81-6c23-5236-b27c-26bd1805bd47/scratchpad/runs/eval1/base/attack_whole.jsonl",
+  "contracts": 406,
+  "requests": 406,
+  "error_rate": 0.0,
+  "truncation_rate": 0.046798029556650245,
+  "invalid_rate": 0.1206896551724138,
+  "missing_key_rate": 0.0,
+  "contracts_with_missing_chunks": 0
+}

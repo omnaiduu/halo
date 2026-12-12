@@ -1,0 +1,30 @@
+gold: /tmp/evalwork/data/test.jsonl  (102 contracts, 9 categories, contract bootstrap B=2000)
+
+system       macro-F1 [95% CI]            F2      P      R  noAnsFPR falseNull  invalid
+model_whole__test 0.682 [0.632, 0.728]    0.659  0.729  0.645     0.054     0.109    0.010
+model_w48k__test 0.695 [0.644, 0.741]    0.676  0.735  0.664     0.052     0.108    0.000
+
+[model_whole__test] failure codes: {'F0': 9, 'F1': 38, 'F2': 20, 'F3': 10, 'F4': 240, 'F6': 9}
+   License Grant            pos/neg  50/ 52  F1 0.721  noAnsFPR 0.000  falseNull 0.080  bestJ 0.689
+   Cap On Liability         pos/neg  44/ 58  F1 0.825  noAnsFPR 0.017  falseNull 0.068  bestJ 0.747
+   Audit Rights             pos/neg  38/ 64  F1 0.646  noAnsFPR 0.062  falseNull 0.053  bestJ 0.660
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.682  noAnsFPR 0.015  falseNull 0.171  bestJ 0.693
+   Exclusivity              pos/neg  33/ 69  F1 0.534  noAnsFPR 0.000  falseNull 0.182  bestJ 0.599
+   Effective Date           pos/neg  70/ 32  F1 0.711  noAnsFPR 0.281  falseNull 0.043  bestJ 0.701
+   Insurance                pos/neg  32/ 70  F1 0.749  noAnsFPR 0.000  falseNull 0.031  bestJ 0.722
+   Minimum Commitment       pos/neg  32/ 70  F1 0.517  noAnsFPR 0.043  falseNull 0.312  bestJ 0.502
+   Anti-Assignment          pos/neg  72/ 30  F1 0.758  noAnsFPR 0.067  falseNull 0.042  bestJ 0.766
+[model_w48k__test] failure codes: {'F1': 38, 'F2': 20, 'F3': 11, 'F4': 243, 'F6': 12}
+   License Grant            pos/neg  50/ 52  F1 0.765  noAnsFPR 0.000  falseNull 0.080  bestJ 0.734
+   Cap On Liability         pos/neg  44/ 58  F1 0.852  noAnsFPR 0.034  falseNull 0.045  bestJ 0.794
+   Audit Rights             pos/neg  38/ 64  F1 0.633  noAnsFPR 0.062  falseNull 0.053  bestJ 0.723
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.682  noAnsFPR 0.015  falseNull 0.171  bestJ 0.688
+   Exclusivity              pos/neg  33/ 69  F1 0.667  noAnsFPR 0.000  falseNull 0.182  bestJ 0.661
+   Effective Date           pos/neg  70/ 32  F1 0.679  noAnsFPR 0.250  falseNull 0.057  bestJ 0.672
+   Insurance                pos/neg  32/ 70  F1 0.688  noAnsFPR 0.000  falseNull 0.031  bestJ 0.703
+   Minimum Commitment       pos/neg  32/ 70  F1 0.510  noAnsFPR 0.043  falseNull 0.312  bestJ 0.489
+   Anti-Assignment          pos/neg  72/ 30  F1 0.782  noAnsFPR 0.067  falseNull 0.042  bestJ 0.796
+
+model_w48k__test - model_whole__test: macro-F1 diff +0.013 [-0.010, 0.037]  p=0.3090  Holm p=0.3090
+
+wrote /tmp/evalwork/scores/test.json

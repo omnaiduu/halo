@@ -1,0 +1,138 @@
+gold: /tmp/claude-0/-home-user-halo-private/b3f98b81-6c23-5236-b27c-26bd1805bd47/scratchpad/data_v2/test.jsonl  (102 contracts, 9 categories, contract bootstrap B=2000)
+
+system       macro-F1 [95% CI]            F2      P      R  noAnsFPR falseNull  invalid
+v3_small_tuned__test 0.664 [0.622, 0.707]    0.637  0.725  0.622     0.049     0.140    0.000
+run1b_whole__test 0.676 [0.618, 0.729]    0.655  0.720  0.642     0.052     0.115    0.010
+run1b_w48k__test 0.695 [0.643, 0.741]    0.677  0.731  0.667     0.048     0.105    0.010
+run2s1_whole__test 0.684 [0.632, 0.728]    0.675  0.705  0.670     0.052     0.108    0.000
+run2s1_w48k__test 0.691 [0.636, 0.745]    0.681  0.713  0.676     0.050     0.118    0.000
+run2s2_whole__test 0.678 [0.624, 0.725]    0.657  0.725  0.645     0.064     0.107    0.020
+run2s2_w48k__test 0.692 [0.641, 0.740]    0.674  0.725  0.663     0.050     0.118    0.010
+run2s3_whole__test 0.692 [0.647, 0.734]    0.673  0.730  0.660     0.042     0.125    0.000
+run2s3_w48k__test 0.686 [0.631, 0.735]    0.677  0.705  0.672     0.040     0.121    0.000
+run2s4_whole__test 0.673 [0.619, 0.721]    0.652  0.714  0.640     0.056     0.109    0.010
+run2s4_w48k__test 0.696 [0.646, 0.740]    0.677  0.735  0.666     0.054     0.110    0.000
+
+[v3_small_tuned__test] failure codes: {'F1': 52, 'F2': 19, 'F3': 11, 'F4': 257, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.772  noAnsFPR 0.000  falseNull 0.120  bestJ 0.721
+   Cap On Liability         pos/neg  44/ 58  F1 0.769  noAnsFPR 0.034  falseNull 0.091  bestJ 0.723
+   Audit Rights             pos/neg  38/ 64  F1 0.667  noAnsFPR 0.062  falseNull 0.105  bestJ 0.731
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.648  noAnsFPR 0.015  falseNull 0.171  bestJ 0.694
+   Exclusivity              pos/neg  33/ 69  F1 0.624  noAnsFPR 0.014  falseNull 0.182  bestJ 0.637
+   Effective Date           pos/neg  70/ 32  F1 0.628  noAnsFPR 0.219  falseNull 0.143  bestJ 0.572
+   Insurance                pos/neg  32/ 70  F1 0.695  noAnsFPR 0.014  falseNull 0.094  bestJ 0.734
+   Minimum Commitment       pos/neg  32/ 70  F1 0.418  noAnsFPR 0.014  falseNull 0.312  bestJ 0.406
+   Anti-Assignment          pos/neg  72/ 30  F1 0.757  noAnsFPR 0.067  falseNull 0.042  bestJ 0.744
+[run1b_whole__test] failure codes: {'F0': 9, 'F1': 41, 'F2': 21, 'F3': 12, 'F4': 220, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.722  noAnsFPR 0.019  falseNull 0.100  bestJ 0.716
+   Cap On Liability         pos/neg  44/ 58  F1 0.837  noAnsFPR 0.034  falseNull 0.023  bestJ 0.779
+   Audit Rights             pos/neg  38/ 64  F1 0.637  noAnsFPR 0.062  falseNull 0.079  bestJ 0.674
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.647  noAnsFPR 0.015  falseNull 0.200  bestJ 0.668
+   Exclusivity              pos/neg  33/ 69  F1 0.568  noAnsFPR 0.000  falseNull 0.212  bestJ 0.637
+   Effective Date           pos/neg  70/ 32  F1 0.687  noAnsFPR 0.281  falseNull 0.043  bestJ 0.679
+   Insurance                pos/neg  32/ 70  F1 0.691  noAnsFPR 0.000  falseNull 0.031  bestJ 0.667
+   Minimum Commitment       pos/neg  32/ 70  F1 0.507  noAnsFPR 0.057  falseNull 0.281  bestJ 0.471
+   Anti-Assignment          pos/neg  72/ 30  F1 0.791  noAnsFPR 0.000  falseNull 0.069  bestJ 0.765
+[run1b_w48k__test] failure codes: {'F0': 9, 'F1': 39, 'F2': 20, 'F3': 10, 'F4': 229, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.753  noAnsFPR 0.000  falseNull 0.080  bestJ 0.736
+   Cap On Liability         pos/neg  44/ 58  F1 0.845  noAnsFPR 0.052  falseNull 0.023  bestJ 0.793
+   Audit Rights             pos/neg  38/ 64  F1 0.626  noAnsFPR 0.062  falseNull 0.026  bestJ 0.726
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.701  noAnsFPR 0.015  falseNull 0.200  bestJ 0.660
+   Exclusivity              pos/neg  33/ 69  F1 0.621  noAnsFPR 0.014  falseNull 0.152  bestJ 0.688
+   Effective Date           pos/neg  70/ 32  F1 0.684  noAnsFPR 0.250  falseNull 0.100  bestJ 0.631
+   Insurance                pos/neg  32/ 70  F1 0.722  noAnsFPR 0.000  falseNull 0.031  bestJ 0.751
+   Minimum Commitment       pos/neg  32/ 70  F1 0.513  noAnsFPR 0.043  falseNull 0.281  bestJ 0.518
+   Anti-Assignment          pos/neg  72/ 30  F1 0.794  noAnsFPR 0.000  falseNull 0.056  bestJ 0.785
+[run2s1_whole__test] failure codes: {'F1': 40, 'F2': 20, 'F3': 11, 'F4': 228, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.749  noAnsFPR 0.000  falseNull 0.080  bestJ 0.735
+   Cap On Liability         pos/neg  44/ 58  F1 0.817  noAnsFPR 0.034  falseNull 0.068  bestJ 0.757
+   Audit Rights             pos/neg  38/ 64  F1 0.627  noAnsFPR 0.062  falseNull 0.079  bestJ 0.669
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.714  noAnsFPR 0.015  falseNull 0.171  bestJ 0.693
+   Exclusivity              pos/neg  33/ 69  F1 0.536  noAnsFPR 0.000  falseNull 0.152  bestJ 0.670
+   Effective Date           pos/neg  70/ 32  F1 0.688  noAnsFPR 0.250  falseNull 0.100  bestJ 0.650
+   Insurance                pos/neg  32/ 70  F1 0.723  noAnsFPR 0.000  falseNull 0.031  bestJ 0.748
+   Minimum Commitment       pos/neg  32/ 70  F1 0.525  noAnsFPR 0.043  falseNull 0.250  bestJ 0.537
+   Anti-Assignment          pos/neg  72/ 30  F1 0.777  noAnsFPR 0.067  falseNull 0.042  bestJ 0.830
+[run2s1_w48k__test] failure codes: {'F1': 44, 'F2': 19, 'F3': 10, 'F4': 230, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.770  noAnsFPR 0.000  falseNull 0.080  bestJ 0.742
+   Cap On Liability         pos/neg  44/ 58  F1 0.855  noAnsFPR 0.017  falseNull 0.045  bestJ 0.800
+   Audit Rights             pos/neg  38/ 64  F1 0.652  noAnsFPR 0.062  falseNull 0.053  bestJ 0.745
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.667  noAnsFPR 0.015  falseNull 0.171  bestJ 0.655
+   Exclusivity              pos/neg  33/ 69  F1 0.654  noAnsFPR 0.000  falseNull 0.242  bestJ 0.672
+   Effective Date           pos/neg  70/ 32  F1 0.667  noAnsFPR 0.250  falseNull 0.143  bestJ 0.613
+   Insurance                pos/neg  32/ 70  F1 0.643  noAnsFPR 0.000  falseNull 0.031  bestJ 0.749
+   Minimum Commitment       pos/neg  32/ 70  F1 0.534  noAnsFPR 0.043  falseNull 0.250  bestJ 0.563
+   Anti-Assignment          pos/neg  72/ 30  F1 0.781  noAnsFPR 0.067  falseNull 0.042  bestJ 0.819
+[run2s2_whole__test] failure codes: {'F0': 18, 'F1': 37, 'F2': 24, 'F3': 11, 'F4': 229, 'F6': 19}
+   License Grant            pos/neg  50/ 52  F1 0.711  noAnsFPR 0.000  falseNull 0.100  bestJ 0.681
+   Cap On Liability         pos/neg  44/ 58  F1 0.804  noAnsFPR 0.034  falseNull 0.023  bestJ 0.731
+   Audit Rights             pos/neg  38/ 64  F1 0.641  noAnsFPR 0.062  falseNull 0.026  bestJ 0.685
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.675  noAnsFPR 0.015  falseNull 0.171  bestJ 0.651
+   Exclusivity              pos/neg  33/ 69  F1 0.563  noAnsFPR 0.000  falseNull 0.182  bestJ 0.677
+   Effective Date           pos/neg  70/ 32  F1 0.667  noAnsFPR 0.344  falseNull 0.057  bestJ 0.665
+   Insurance                pos/neg  32/ 70  F1 0.742  noAnsFPR 0.014  falseNull 0.031  bestJ 0.726
+   Minimum Commitment       pos/neg  32/ 70  F1 0.528  noAnsFPR 0.043  falseNull 0.344  bestJ 0.472
+   Anti-Assignment          pos/neg  72/ 30  F1 0.776  noAnsFPR 0.067  falseNull 0.028  bestJ 0.784
+[run2s2_w48k__test] failure codes: {'F0': 9, 'F1': 42, 'F2': 19, 'F3': 10, 'F4': 223, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.748  noAnsFPR 0.000  falseNull 0.100  bestJ 0.716
+   Cap On Liability         pos/neg  44/ 58  F1 0.849  noAnsFPR 0.034  falseNull 0.023  bestJ 0.790
+   Audit Rights             pos/neg  38/ 64  F1 0.650  noAnsFPR 0.031  falseNull 0.053  bestJ 0.670
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.678  noAnsFPR 0.015  falseNull 0.171  bestJ 0.689
+   Exclusivity              pos/neg  33/ 69  F1 0.616  noAnsFPR 0.000  falseNull 0.212  bestJ 0.647
+   Effective Date           pos/neg  70/ 32  F1 0.709  noAnsFPR 0.250  falseNull 0.100  bestJ 0.666
+   Insurance                pos/neg  32/ 70  F1 0.730  noAnsFPR 0.014  falseNull 0.062  bestJ 0.730
+   Minimum Commitment       pos/neg  32/ 70  F1 0.450  noAnsFPR 0.043  falseNull 0.312  bestJ 0.489
+   Anti-Assignment          pos/neg  72/ 30  F1 0.794  noAnsFPR 0.067  falseNull 0.028  bestJ 0.796
+[run2s3_whole__test] failure codes: {'F1': 45, 'F2': 17, 'F3': 11, 'F4': 232, 'F6': 11}
+   License Grant            pos/neg  50/ 52  F1 0.749  noAnsFPR 0.000  falseNull 0.080  bestJ 0.723
+   Cap On Liability         pos/neg  44/ 58  F1 0.837  noAnsFPR 0.034  falseNull 0.068  bestJ 0.765
+   Audit Rights             pos/neg  38/ 64  F1 0.640  noAnsFPR 0.062  falseNull 0.079  bestJ 0.680
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.703  noAnsFPR 0.015  falseNull 0.200  bestJ 0.684
+   Exclusivity              pos/neg  33/ 69  F1 0.604  noAnsFPR 0.000  falseNull 0.212  bestJ 0.644
+   Effective Date           pos/neg  70/ 32  F1 0.663  noAnsFPR 0.219  falseNull 0.071  bestJ 0.657
+   Insurance                pos/neg  32/ 70  F1 0.766  noAnsFPR 0.000  falseNull 0.062  bestJ 0.788
+   Minimum Commitment       pos/neg  32/ 70  F1 0.468  noAnsFPR 0.043  falseNull 0.281  bestJ 0.494
+   Anti-Assignment          pos/neg  72/ 30  F1 0.802  noAnsFPR 0.000  falseNull 0.069  bestJ 0.773
+[run2s3_w48k__test] failure codes: {'F1': 45, 'F2': 16, 'F3': 11, 'F4': 219, 'F6': 15}
+   License Grant            pos/neg  50/ 52  F1 0.770  noAnsFPR 0.000  falseNull 0.080  bestJ 0.741
+   Cap On Liability         pos/neg  44/ 58  F1 0.870  noAnsFPR 0.034  falseNull 0.045  bestJ 0.823
+   Audit Rights             pos/neg  38/ 64  F1 0.675  noAnsFPR 0.047  falseNull 0.053  bestJ 0.773
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.655  noAnsFPR 0.015  falseNull 0.200  bestJ 0.670
+   Exclusivity              pos/neg  33/ 69  F1 0.634  noAnsFPR 0.000  falseNull 0.212  bestJ 0.682
+   Effective Date           pos/neg  70/ 32  F1 0.650  noAnsFPR 0.219  falseNull 0.114  bestJ 0.625
+   Insurance                pos/neg  32/ 70  F1 0.648  noAnsFPR 0.000  falseNull 0.031  bestJ 0.719
+   Minimum Commitment       pos/neg  32/ 70  F1 0.484  noAnsFPR 0.043  falseNull 0.281  bestJ 0.499
+   Anti-Assignment          pos/neg  72/ 30  F1 0.786  noAnsFPR 0.000  falseNull 0.069  bestJ 0.778
+[run2s4_whole__test] failure codes: {'F0': 9, 'F1': 38, 'F2': 21, 'F3': 11, 'F4': 243, 'F6': 12}
+   License Grant            pos/neg  50/ 52  F1 0.715  noAnsFPR 0.019  falseNull 0.080  bestJ 0.683
+   Cap On Liability         pos/neg  44/ 58  F1 0.840  noAnsFPR 0.017  falseNull 0.068  bestJ 0.760
+   Audit Rights             pos/neg  38/ 64  F1 0.626  noAnsFPR 0.062  falseNull 0.053  bestJ 0.652
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.674  noAnsFPR 0.015  falseNull 0.171  bestJ 0.693
+   Exclusivity              pos/neg  33/ 69  F1 0.515  noAnsFPR 0.000  falseNull 0.182  bestJ 0.601
+   Effective Date           pos/neg  70/ 32  F1 0.679  noAnsFPR 0.281  falseNull 0.043  bestJ 0.672
+   Insurance                pos/neg  32/ 70  F1 0.736  noAnsFPR 0.000  falseNull 0.031  bestJ 0.716
+   Minimum Commitment       pos/neg  32/ 70  F1 0.523  noAnsFPR 0.043  falseNull 0.312  bestJ 0.510
+   Anti-Assignment          pos/neg  72/ 30  F1 0.747  noAnsFPR 0.067  falseNull 0.042  bestJ 0.763
+[run2s4_w48k__test] failure codes: {'F1': 39, 'F2': 21, 'F3': 11, 'F4': 240, 'F6': 13}
+   License Grant            pos/neg  50/ 52  F1 0.769  noAnsFPR 0.000  falseNull 0.080  bestJ 0.747
+   Cap On Liability         pos/neg  44/ 58  F1 0.839  noAnsFPR 0.034  falseNull 0.045  bestJ 0.787
+   Audit Rights             pos/neg  38/ 64  F1 0.635  noAnsFPR 0.062  falseNull 0.053  bestJ 0.697
+   Revenue/Profit Sharing   pos/neg  35/ 67  F1 0.682  noAnsFPR 0.015  falseNull 0.171  bestJ 0.697
+   Exclusivity              pos/neg  33/ 69  F1 0.645  noAnsFPR 0.000  falseNull 0.182  bestJ 0.659
+   Effective Date           pos/neg  70/ 32  F1 0.691  noAnsFPR 0.250  falseNull 0.071  bestJ 0.676
+   Insurance                pos/neg  32/ 70  F1 0.722  noAnsFPR 0.014  falseNull 0.031  bestJ 0.746
+   Minimum Commitment       pos/neg  32/ 70  F1 0.524  noAnsFPR 0.043  falseNull 0.312  bestJ 0.489
+   Anti-Assignment          pos/neg  72/ 30  F1 0.760  noAnsFPR 0.067  falseNull 0.042  bestJ 0.778
+
+run1b_whole__test - v3_small_tuned__test: macro-F1 diff +0.012 [-0.035, 0.054]  p=0.5460  Holm p=1.0000
+run1b_w48k__test - v3_small_tuned__test: macro-F1 diff +0.031 [-0.004, 0.068]  p=0.0930  Holm p=0.7440
+run2s1_whole__test - v3_small_tuned__test: macro-F1 diff +0.020 [-0.014, 0.055]  p=0.2530  Holm p=1.0000
+run2s1_w48k__test - v3_small_tuned__test: macro-F1 diff +0.027 [-0.008, 0.068]  p=0.1460  Holm p=0.9030
+run2s2_whole__test - v3_small_tuned__test: macro-F1 diff +0.014 [-0.026, 0.054]  p=0.4520  Holm p=1.0000
+run2s2_w48k__test - v3_small_tuned__test: macro-F1 diff +0.027 [-0.010, 0.068]  p=0.1290  Holm p=0.9030
+run2s3_whole__test - v3_small_tuned__test: macro-F1 diff +0.028 [-0.001, 0.059]  p=0.0520  Holm p=0.4680
+run2s3_w48k__test - v3_small_tuned__test: macro-F1 diff +0.022 [-0.015, 0.061]  p=0.2380  Holm p=1.0000
+run2s4_whole__test - v3_small_tuned__test: macro-F1 diff +0.009 [-0.029, 0.046]  p=0.6570  Holm p=1.0000
+run2s4_w48k__test - v3_small_tuned__test: macro-F1 diff +0.032 [0.007, 0.058]  p=0.0130  Holm p=0.1300
+
+wrote /tmp/claude-0/-home-user-halo-private/b3f98b81-6c23-5236-b27c-26bd1805bd47/scratchpad/eval/run2c/scores/test.json
