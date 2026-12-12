@@ -130,7 +130,7 @@ finetune:
     - "Nebius Token Factory or Baseten: zai-org/GLM-5.4"    # models that generated the data, each as "<service>: <model>"
   eval_command: "SEED=<seed> bash competition/ft_meta/eval/score.sh <base | omnaidu23/glimmer-30b-privacy-agent>"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "PrivacyLens main_data.json at commit 9c2ee07 (https://github.com/SALT-NLP/PrivacyLens; its 493 prompts are also the eval_privacylens config of the dataset below), AgentDojo v1.2.2 (pip agentdojo==0.1.35), and the eval_hard_stories config of https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/omnaiduu/status/2131692305619034468"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------

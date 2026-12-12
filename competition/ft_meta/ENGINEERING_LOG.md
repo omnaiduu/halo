@@ -1055,6 +1055,13 @@ Om approved every remaining step at 00:14 IST and asked for the work to start at
   The result files are in `competition/ft_meta/eval/e2e_step47/`. The base model was not rerun here; its three
   earlier runs stand.
 
+### X post (Dec 12)
+
+The Halo Discord asked participants to check their tags on X. The handles were checked against White Circle's own
+posts, which tag the same accounts: `@whitecircle`, `@Meta`, `@modal`, `@nebiusai`, `@baseten`, `@OpenRouter`. Om
+posted it, and `finetune.post` holds https://x.com/omnaiduu/status/2131692305619034468 (tracking query removed).
+The post links the writeup Space. `agents.model` is left for Om to fill.
+
 ## Costs and credits
 
 Figures from billing pages, job logs and the planning page. "Estimated" means GPU time multiplied by a list
