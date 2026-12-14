@@ -112,7 +112,7 @@ finetune:
   checkpoint: "https://huggingface.co/omnaidu23/lightning-cuad-clause-extraction"  # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/ft_nemotron/sft_run2.yaml"  # path of the Halo config you trained with
-  command: "torchrun --nproc_per_node=2 scripts/training/sft.py /outputs/config/sft_run2.yaml --output_dir=/tmp/run2s4 --seed=4"  # the training command you ran. Its seed goes in result.seed.
+  command: "huggingface-cli download omnaidu23/cuad-clause-extraction-sft data/train.jsonl --repo-type dataset --local-dir /tmp/cuad && mkdir -p /outputs/data /outputs/config && cp /tmp/cuad/data/train.jsonl /outputs/data/train_v2.jsonl && cp competition/ft_nemotron/sft_run2.yaml /outputs/config/sft_run2.yaml && torchrun --nproc_per_node=2 scripts/training/sft.py /outputs/config/sft_run2.yaml --output_dir=/tmp/run2s4 --seed=4"  # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/omnaidu23/cuad-clause-extraction-sft"  # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_nemotron/sft_data.py"  # path of the code that generated it
   generated_with: ["Claude Code: claude-opus-5-5"]    # models that generated the data, each as "<service>: <model>"
