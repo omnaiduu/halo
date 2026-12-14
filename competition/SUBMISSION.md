@@ -1,45 +1,35 @@
-# Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+# PR System One
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+Team lead @omnaiduu · ft-gpt-oss · openai/gpt-oss-20b · public branch `pr-one`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Review teams ask several questions about the same pull request. We encode its title, changed paths and edit counts once, then give each question a blank answer slot. Halo trains an attention LoRA adapter with loss only at those positions. The existing language model head scores the valid options together without generating an answer sequence.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Evaluation pending.
 
 ## How to reproduce
 
+Use Halo 1.3.1 on one H100, batch size one, BF16, 5,120-token cap. The evaluation uses seeds 42, 43 and 44. Allow for model download in addition to the measured run.
+
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/before_training/pr_decision/gate_final.py --side both
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+To retrain, run `bash scripts/before_training/pr_decision/train_release.sh` in the same environment. It reconstructs the recorded recipe in a fresh output directory.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+[Halo](https://github.com/whitecircle/halo), [GPT-OSS](https://huggingface.co/openai/gpt-oss-20b), [Unsloth BF16](https://huggingface.co/unsloth/gpt-oss-20b-BF16), [Kimi labels](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) and [source PRs](https://huggingface.co/datasets/omnaidu23/halo-pr-one-data/blob/main/provenance.csv). Clef and Jev inspired the interface.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Teacher agreement uses unverified Kimi judgments. The student sees only metadata. Unseen file policies reuse the evaluation PRs. Latency compares uncached serial scoring with joint scoring, with no text generation. Keep merge decisions under human review.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @omnaiduu, 2026-12-11

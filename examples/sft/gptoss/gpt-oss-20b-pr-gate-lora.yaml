@@ -1,0 +1,60 @@
+# PR gate pilot: gpt-oss-20b LoRA on typed PR questions answered with one letter, no thinking. One H100
+# (halo:hopper). Paths follow brev_pilot_boot.sh, which copies the bundle's pr/ folder (built on CPU by
+# build_pr_gate_data.sh) to /data/pr.
+# Launch: PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py <this config>
+
+# --- Model ---
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+attn_implementation: eager        # Hopper: the only fused-free kernel that carries live sinks
+reset_sinks: false                # live, frozen sinks, as vLLM serves them
+
+# --- Dataset ---
+dataset:
+- /data/pr/train/train_rows.jsonl
+conversation_field: prompt
+chat_template: /data/pr/chat_template.jinja   # openai/gpt-oss-20b's, the template the scorer renders with
+force_chat_template: true
+assistant_message_template: "<|start|>assistant<|channel|>final<|message|>"
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA: attention only ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+num_train_epochs: 1.0
+learning_rate: 2.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+max_length: 5120                  # eager holds the full score matrix; longer rows are dropped, so check the count
+packing: false
+seed: 42
+moe_balancing: none              # the pilot ran on auto, whose aux term (about 3.65) swamped the letter loss
+
+# --- Output ---
+output_dir: /data/out/pilot
+eval_strategy: steps
+eval_steps: 50
+save_strategy: steps
+save_steps: 10000                 # one save, at the last step (DefaultFlowCallback)
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

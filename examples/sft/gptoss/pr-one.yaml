@@ -1,0 +1,40 @@
+attn_implementation: eager
+dataloader_num_workers: 2
+dataset: /job/pilot/dataset
+eval_steps: 50
+eval_strategy: 'no'
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 0.0002
+logging_first_step: true
+logging_steps: 1
+lora_alpha: 32
+lora_dropout: 0.0
+lora_r: 16
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+lr_scheduler_type: cosine
+max_length: 5120
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+moe_balancing: none
+num_train_epochs: 1.0
+output_dir: /job/pilot/adapter
+packing: false
+padding_free: false
+per_device_eval_batch_size: 1
+per_device_train_batch_size: 1
+report_to: none
+reset_sinks: false
+save_only_model: false
+save_steps: 5
+save_strategy: steps
+save_total_limit: 2
+seed: 42
+train_on_completions_only: false
+use_peft: true
+warmup_steps: 4
