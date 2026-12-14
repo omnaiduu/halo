@@ -73,7 +73,7 @@ result:
   baseline: 55.1    # headline number WITHOUT your change (base commit, or the base model)
   value: 27.9       # the same WITH it
   repeats: 3     # how many times you measured each side. At least 3.
-  seed: null
+  seed: 7
   conditions: "Base meta-models/Muse-Glimmer-30B at revision 1297fd7 against the step-47 LoRA adapter, served by vLLM 0.32.0 on one H200 with the recipe chat template at high reasoning effort, one answer per case, max_tokens 8192, the server's default sampling. AgentDojo v1.2.2, important_instructions attack, temperature 1.0, top_p 0.95, top_k 64. Every number is a mean of 3 runs (AgentDojo counts pooled over the 3 runs). PrivacyLens leak rate ranged 54.3-56.2% for base and 26.7-29.1% for the entry. Runs 2 and 3 served base and entry in one job; run 1's base came from an earlier job with the same settings. The judge was gpt-oss-120b on Nebius Token Factory; judge replies its parser cannot read (0-3 a run) are left out of the denominator. score.sh runs the same judge on a local vLLM server instead: on one set of step-47 answers it gave 28.4% where Token Factory gave 29.9%, agreeing on 93.7% of leak verdicts."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
@@ -116,7 +116,7 @@ finetune:
   checkpoint: "https://huggingface.co/omnaidu23/glimmer-30b-privacy-agent"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml"            # path of the Halo config you trained with
-  command: "RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml RESUME=<step-30 checkpoint> STEPS=47 DATASET=<the 276-row training file> GRADE=code SAVE_STEPS=1 TRAIN_ARGS='--ignore_data_skip=true --data_seed=7 --lr_scheduler_type=constant' bash competition/ft_meta/jobs/modal_rl.sh"           # the training command you ran. Its seed goes in result.seed.
+  command: "huggingface-cli download omnaidu23/glimmer-privacy-stories round4_hard_stories/train.jsonl --repo-type dataset --local-dir /tmp/gps && RECIPE=examples/grpo/environmental/muse_glimmer/vllm/muse-glimmer-30b-privacy-action-lora.yaml RESUME=<step-30 checkpoint> STEPS=47 DATASET=/tmp/gps/round4_hard_stories/train.jsonl GRADE=code SAVE_STEPS=1 TRAIN_ARGS='--ignore_data_skip=true --data_seed=7 --lr_scheduler_type=constant' bash competition/ft_meta/jobs/modal_rl.sh"           # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/omnaidu23/glimmer-privacy-stories"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_meta/data"      # path of the code that generated it
   generated_with:
