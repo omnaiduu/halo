@@ -10,7 +10,11 @@ Review teams ask several questions about the same pull request. We encode its ti
 
 ## Result
 
-Evaluation pending.
+- Judgments averaged 42.9398% for the base and 72.9552% with the adapter.
+- File controls averaged 51.4146% for the base and 73.4825% with the adapter.
+- Unfamiliar policies averaged 51.1728% for the base and 86.6358% with the adapter.
+
+Each row averages three paired permutations on the same 216 PRs. See the manifest for each seed and the results folder for task-level reports.
 
 ## How to reproduce
 

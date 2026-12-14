@@ -1,0 +1,2 @@
+{'train_runtime': '86.9', 'train_samples_per_second': '4.603', 'train_steps_per_second': '0.575', 'train_loss': '1.271', 'parallelism/dp_size': 1, 'parallelism/ep_size': 1, 'parallelism/num_ep_groups': 1, 'parallelism/grouped_gemm_only': '1', 'num_unmasked_output_tokens_seen': 4000, 'epoch': '1'}
+12/14/2026 03:22:26 - INFO - halo.entrypoints.script - SFT training completed successfully!
