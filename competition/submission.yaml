@@ -64,7 +64,7 @@ finetune:
   - 'Baseten: moonshotai/Kimi-K3.1-Pro'
   eval_command: python scripts/before_training/pr_decision/gate_final.py --side both
   eval_data: https://huggingface.co/datasets/omnaidu23/halo-pr-one-data/tree/main
-  post: ''
+  post: 'https://x.com/omnaiduu/status/2132376929378705911'
 partner:
   used: ''
   url: ''
